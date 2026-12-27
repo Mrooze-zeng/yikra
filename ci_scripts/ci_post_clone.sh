@@ -19,7 +19,11 @@ fi
 if ! command -v node >/dev/null 2>&1; then
   echo "Installing Node.js via Homebrew..."
   brew install node@22
-  brew link --overwrite --force node@22 || true
+  if [ -d /opt/homebrew/opt/node@22/bin ]; then
+    export PATH="/opt/homebrew/opt/node@22/bin:$PATH"
+  elif [ -d /usr/local/opt/node@22/bin ]; then
+    export PATH="/usr/local/opt/node@22/bin:$PATH"
+  fi
 fi
 echo "Node: $(node -v) / npm: $(npm -v)"
 
@@ -54,10 +58,34 @@ if [ "${SKIP_TAURI_BUILD:-0}" = "1" ]; then
 fi
 
 TAURI_TARGET="${TAURI_TARGET:-universal-apple-darwin}"
-TAURI_BUNDLES="${TAURI_BUNDLES:-app,dmg}"
+TAURI_BUNDLES="${TAURI_BUNDLES:-app}"
+
+TAURI_EXTRA_ARGS=""
+if [ -z "${TAURI_SIGNING_PRIVATE_KEY:-}" ]; then
+  echo "TAURI_SIGNING_PRIVATE_KEY not set; disabling updater artifacts for this build."
+  TAURI_EXTRA_ARGS='--config {"bundle":{"createUpdaterArtifacts":false}}'
+fi
 
 echo "=== [Xcode Cloud] Building Tauri app (target: $TAURI_TARGET, bundles: $TAURI_BUNDLES) ==="
-npm run tauri build -- --target "$TAURI_TARGET" --bundles "$TAURI_BUNDLES"
+if [ -n "$TAURI_EXTRA_ARGS" ]; then
+  npm run tauri build -- --target "$TAURI_TARGET" --bundles "$TAURI_BUNDLES" --config '{"bundle":{"createUpdaterArtifacts":false}}'
+else
+  npm run tauri build -- --target "$TAURI_TARGET" --bundles "$TAURI_BUNDLES"
+fi
+
+# Package clean compressed DMG via hdiutil (avoids Finder AppleScript timeouts in headless CI)
+APP_PATH="src-tauri/target/$TAURI_TARGET/release/bundle/macos/Light Translator.app"
+DMG_DIR="src-tauri/target/$TAURI_TARGET/release/bundle/dmg"
+VERSION="$(node -p "require('./package.json').version")"
+if [ -d "$APP_PATH" ]; then
+  STAGE_DIR="$(mktemp -d)"
+  cp -R "$APP_PATH" "$STAGE_DIR/"
+  ln -s /Applications "$STAGE_DIR/Applications"
+  mkdir -p "$DMG_DIR"
+  DMG_NAME="Light Translator_${VERSION}_universal.dmg"
+  hdiutil create -volname "Light Translator" -srcfolder "$STAGE_DIR" -ov -format UDZO "$DMG_DIR/$DMG_NAME"
+  rm -rf "$STAGE_DIR"
+fi
 
 echo "=== [Xcode Cloud] Build artifacts ==="
 find "src-tauri/target/$TAURI_TARGET/release/bundle" -maxdepth 3 -print 2>/dev/null || true
