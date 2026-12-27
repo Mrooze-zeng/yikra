@@ -68,15 +68,15 @@
 
 ## 核心特色
 
-- **划词即弹 · 永久不抢焦点**
+- **划词即弹 · 不抢焦点**
   - 鼠标拖拽划词或双击选词后，自动在光标上方弹出 `116×42` 紧凑无外框胶囊条（**翻译 / 复制 / 粘贴**）。
-  - 启用 `focusable: false`（Windows `WS_EX_NOACTIVATE`），在网页 `<input>`、编辑器等输入框内划词不会抢走焦点，可直接打字替换、退格删除或 `Ctrl+V` 粘贴。
-  - 点击悬浮栏外部或按下任意输入 / 退格 / 删除 / 回车 / 空格 / `Esc` 键即自动隐藏。
+  - 启用 `focusable: false`（Windows `WS_EX_NOACTIVATE`），macOS 下显式置顶且不抢夺焦点；在网页 `<input>`、编辑器等输入框内划词时可继续打字、退格或粘贴。
+  - 点击悬浮栏外部或按下输入 / 退格 / 删除 / 回车 / 空格 / `Esc` 键即自动隐藏。
 - **剪贴板零哨兵保护**
-  - Windows 下采用原生 **`GetClipboardSequenceNumber()`**，macOS 下采用 **`NSPasteboard.changeCount`**（彻底移除哨兵写入），无选中内容时全程对剪贴板零写入，系统剪贴板历史保持绝对干净。
-  - 全局互斥锁（`SELECTION_LOCK`）避免并发竞态，完整备份并恢复纯文本与截图图片；自动清理网页复制中的零宽/隐藏字符与多余空白行。
+  - Windows 下采用原生 **`GetClipboardSequenceNumber()`**，macOS 下采用 **`NSPasteboard.changeCount`**（不写入哨兵占位文本），无选中内容时全程对剪贴板零写入，保持系统剪贴板历史干净。
+  - 全局互斥锁避免并发竞态，完整备份并恢复纯文本与截图图片；自动清理网页复制中的零宽/隐藏字符与多余空白行。
 - **高清截图编辑、标注与马赛克打码**
-  - 按 **`Alt + S`**（或点击左侧「**截图 / 标注**」）框选区域后，支持**拖动移动选区位置**（选中「移动」工具或直接拖动紧凑尺寸标签/边框，绝不遮挡截图）、**重新选取自动重置画板**（点击「重选」或点击遮罩空白处），选区过小时友好提示重新框选。
+  - 按 **`Alt + S`**（或点击左侧「**截图 / 标注**」）框选区域后，支持**拖动移动选区位置**（选中「移动」工具或拖动尺寸标签/边框，不遮挡截图）、**重新选取自动重置画板**（点击「重选」或点击遮罩空白处），选区过小时友好提示重新框选。
   - 内置矩形框、椭圆、箭头、画笔、**真实像素块马赛克打码**、文字批注、5 色/3 档粗细与 `Ctrl+Z` 撤销（最多 20 步）。
   - 一键 **OCR 翻译**、**复制高清 PNG 到剪贴板**，或自动保存到 `图片/LightTranslator/`。
 - **截图翻译（Windows / macOS 原生离线 OCR）**
@@ -85,8 +85,8 @@
   - 支持自动枚举并下拉切换系统已安装的多国 OCR 语言，提供 **一键打开系统语言设置**；也可随时切换 **OpenAI 兼容视觉大模型 OCR（含 Ollama 本地模型）**。
 - **免 Key 多引擎国内直连优化**
   - 新增 **Microsoft Edge 免费翻译（中国大陆直连友好，免 Key，JWT 内存缓存 8 分钟）**；Google 双通道（`gtx` + `clients5`）缩短超时至 `4s` 防久等，失败自动按 **`Google → Edge（国内直连）→ MyMemory`** 链路兜底；也支持切换到 OpenAI 兼容接口。
-- **深浅色主题、多语言界面、开机自愈与在线热更新**
-  - 支持 **6 种界面语言（跟随系统 / 简体中文 / English / 日本語 / 한국어 / Español / Français）**，全窗口实时切换同步。
+- **深浅色主题、多语言界面、开机自启动与在线热更新**
+  - 支持 **6 种界面语言**（简体中文 / English / 日本語 / 한국어 / Español / Français）及**跟随系统**，全窗口实时切换同步。
   - 支持 **跟随系统 / 浅色模式 / 深色模式** 多窗口实时同步切换。
   - 支持 **开机自动启动**，应用启动时自动校验并恢复注册表项，覆盖更新后偏好不丢失。
   - 支持 **不定时后台静默检测更新**（每 4~8 小时随机间隔），发现新版本时自动弹窗提醒；用户关闭后**本版本不再打扰**，直到下个新版本发布才会再次提醒。
@@ -104,11 +104,11 @@
 
 前往 [产品官网](https://mrooze-zeng.github.io/yikra/) 或 [Releases 页面](https://github.com/Mrooze-zeng/yikra/releases/latest) 下载对应平台安装包：
 
-- **Windows**：`.exe` / `.msi` 安装包（约 5 MB）
-- **macOS**：`.dmg` 安装包（支持 **Apple Silicon `arm64`** 与 **Intel `x64`**，macOS 11+）
+- **Windows**：`x64` `.exe` / `.msi` 安装包（约 6 MB）
+- **macOS**：Universal `.dmg` 通用安装包（支持 **Apple Silicon `arm64`** 与 **Intel `x64`**，macOS 11+，约 21 MB；**`v0.2.37+` 已完成 Developer ID 签名与 Apple 公证**）
 
 > 提示：
-> - macOS 首次运行时，请在「系统设置 → 隐私与安全性」中授予 **辅助功能**（用于划词复制）和 **屏幕录制**（用于截图翻译）权限。
+> - macOS 首次使用划词与截图功能时，请在「系统设置 → 隐私与安全性」中授予 **辅助功能**（用于划词复制）和 **屏幕录制**（用于截图翻译）权限。
 > - 已安装 `v0.1.3` 及以上版本的用户，可直接在软件「偏好设置 → 软件更新」中一键在线升级。
 
 ### 默认快捷键
@@ -162,30 +162,45 @@ npm run tauri build
 ```text
 yikra/
 ├── .github/workflows/
-│   ├── release.yml              # Windows & macOS 双架构安装包构建与签名发布
+│   ├── release.yml              # Windows & macOS Universal 安装包构建与签名发布
 │   └── pages.yml                # GitHub Pages 自动部署
-├── docs/                        # GitHub Pages 产品官网与截图资源
+├── ci_scripts/                  # Xcode Cloud 自动化构建脚本
+│   ├── ci_post_clone.sh
+│   └── ci_post_xcodebuild.sh
+├── Light Translator.xcodeproj/  # macOS Xcode / Xcode Cloud 工程
+├── docs/                        # GitHub Pages 产品官网与矢量资源
 │   ├── index.html
 │   ├── styles.css
 │   ├── script.js
-│   ├── assets/logo.png
+│   ├── poster.html / poster.svg # 矢量推广海报
+│   ├── promo.html               # 宣传视频页面
+│   ├── assets/
+│   │   ├── logo.svg / logo.png
+│   │   ├── share-logo.jpg       # 社交平台分享缩略图
+│   │   └── promo.mp4
 │   └── screenshots/
-│       ├── main-light.svg / main-light.png
-│       ├── main-dark.svg
+│       ├── main-light.svg / main-dark.svg
 │       ├── toolbar-light.svg / toolbar-dark.svg
 │       ├── popup-light.svg / popup-dark.svg
 │       ├── clipboard-light.svg / clipboard-dark.svg
 │       └── clipboard-popup-light.svg / clipboard-popup-dark.svg
 ├── src/
 │   ├── App.tsx                  # 多窗口路由
-│   ├── hooks/useTheme.ts        # 深浅色与跟随系统同步
+│   ├── hooks/
+│   │   ├── useTheme.ts          # 深浅色与跟随系统同步
+│   │   ├── useUpdater.ts        # 更新检测与弹窗提醒
+│   │   └── useClipboardImage.ts # 剪贴板图片预览与缓存
 │   ├── types/index.ts           # 类型定义
 │   ├── utils/languages.ts       # 语言与引擎名称映射
 │   └── components/
-│       ├── MainWindow.tsx       # 主界面（翻译 / 历史 / 设置 / 更新）
+│       ├── MainWindow.tsx       # 主界面（翻译 / 历史 / 剪贴板 / 设置 / 关于）
 │       ├── SelectionToolbar.tsx # 划词悬浮动作条（不抢焦点）
 │       ├── TranslatorPopup.tsx  # 翻译结果悬浮卡片
-│       └── ScreenshotOverlay.tsx# 全屏截图框选遮罩
+│       ├── ClipboardTab.tsx     # 剪贴板历史列表页面
+│       ├── ClipboardPopup.tsx   # 快捷剪贴板浮窗（Alt+V）
+│       ├── SettingsTab.tsx      # 偏好设置页面
+│       ├── ShortcutRecorder.tsx # 全局快捷键录制器
+│       └── ScreenshotOverlay.tsx# 全屏截图框选与标注
 └── src-tauri/
     ├── Cargo.toml
     ├── tauri.conf.json
@@ -195,10 +210,11 @@ yikra/
     └── src/
         ├── lib.rs               # 入口、托盘、快捷键、开机启动自愈与热更新
         ├── config.rs            # 配置持久化
-        ├── history.rs           # 历史记录持久化
+        ├── history.rs           # 翻译历史记录持久化
+        ├── clipboard_history.rs # 系统剪贴板历史监听（文本 + 图片）
         ├── mouse_watch.rs       # 鼠标划词监听、输入框避让与自动隐藏（Windows / macOS）
         ├── selection.rs         # 选区互斥读取、零宽字符清理与剪贴板恢复（Windows / macOS）
         ├── offline_ocr.rs       # 系统原生离线 OCR（Windows.Media.Ocr / Apple Vision）
         ├── screenshot.rs        # 截屏与区域裁剪
-        └── translator.rs        # 免费翻译 + OpenAI 兼容视觉 OCR
+        └── translator.rs        # Google / Edge / MyMemory + OpenAI 兼容视觉 OCR
 ```

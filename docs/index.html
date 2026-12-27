@@ -6,11 +6,11 @@
     <title>轻译（Light Translator）— 轻量级 Windows / macOS 桌面划词与截图翻译 | 免费离线 OCR</title>
     <meta
       name="description"
-      content="轻译（Light Translator）是一款持续优化的免费、开源桌面翻译工具，无需订阅，支持划词翻译与截图 OCR 翻译，并可接入本地大模型。基于 Tauri v2 构建（约 5 MB），不抢焦点、零污染剪贴板、开箱即用。"
+      content="轻译（Light Translator）是一款持续优化的免费、开源桌面翻译工具，无需订阅，支持 Windows 与 macOS、划词翻译、截图 OCR 与剪贴板历史，并可接入本地大模型。基于 Tauri v2 构建，轻量流畅、开箱即用。"
     />
     <meta
       name="keywords"
-      content="Light Translator,Light Translator,轻译 Light Translator,划词翻译,截图翻译,桌面翻译软件,Windows翻译工具,离线OCR,免费翻译,Tauri翻译,开源翻译软件"
+      content="Light Translator,轻译,划词翻译,截图翻译,桌面翻译软件,Windows翻译工具,macOS翻译工具,离线OCR,剪贴板历史,免费翻译,Tauri翻译,开源翻译软件"
     />
     <meta name="author" content="Mrooze-zeng" />
     <meta name="robots" content="index, follow, max-image-preview:large" />
@@ -32,7 +32,7 @@
     <meta property="og:title" content="轻译（Light Translator）— 划词即译，截图秒懂" />
     <meta
       property="og:description"
-      content="免费、开源、无需订阅的轻量桌面翻译工具：持续优化体验，支持划词翻译与截图 OCR 翻译，可接入本地大模型，约 5 MB 开箱即用。"
+      content="免费、开源、无需订阅的轻量桌面翻译工具：支持 Windows / macOS（已通过 Apple 公证），划词即译、截图 OCR、剪贴板历史，并可接入本地大模型。"
     />
     <meta property="og:url" content="https://mrooze-zeng.github.io/yikra/" />
     <meta
@@ -50,7 +50,7 @@
     <meta name="twitter:title" content="轻译（Light Translator）— 划词即译，截图秒懂" />
     <meta
       name="twitter:description"
-      content="免费、开源、无需订阅的轻量桌面翻译工具：持续优化体验，支持划词翻译与截图 OCR 翻译，可接入本地大模型，约 5 MB 开箱即用。"
+      content="免费、开源、无需订阅的轻量桌面翻译工具：支持 Windows / macOS（已通过 Apple 公证），划词即译、截图 OCR、剪贴板历史，并可接入本地大模型。"
     />
     <meta
       name="twitter:image"
@@ -68,11 +68,11 @@
             "alternateName": "Light Translator",
             "applicationCategory": "UtilitiesApplication",
             "operatingSystem": "Windows 10, Windows 11, macOS 11+",
-            "softwareVersion": "0.2.29",
+            "softwareVersion": "0.2.37",
             "url": "https://mrooze-zeng.github.io/yikra/",
             "downloadUrl": "https://github.com/Mrooze-zeng/yikra/releases/latest",
             "screenshot": "https://mrooze-zeng.github.io/yikra/screenshots/main-light.png",
-            "description": "轻译（Light Translator）是一款持续优化的免费、开源桌面翻译工具，无需订阅，支持划词翻译与截图 OCR 翻译，并可接入本地大模型。基于 Tauri v2 构建（约 5 MB），不抢焦点、零污染剪贴板、开箱即用。",
+            "description": "轻译（Light Translator）是一款持续优化的免费、开源桌面翻译工具，无需订阅，支持 Windows 与 macOS、划词翻译、截图 OCR 与剪贴板历史，并可接入本地大模型。基于 Tauri v2 构建，轻量流畅、开箱即用。",
             "offers": {
               "@type": "Offer",
               "price": "0",
@@ -92,7 +92,7 @@
                 "name": "需要自己配置 API Key 才能使用吗？",
                 "acceptedAnswer": {
                   "@type": "Answer",
-                  "text": "不需要。文本翻译内置 Google 免费接口（失败自动兜底 MyMemory），截图翻译默认使用 Windows 10/11 原生离线 OCR 或 macOS Apple Vision 离线 OCR，安装即可直接用。如需更高准确率可按需切换 OpenAI 兼容视觉大模型或本地大模型。"
+                  "text": "不需要。文本翻译内置 Google → Edge（国内直连）→ MyMemory 多引擎免费兜底，截图翻译默认使用 Windows 10/11 原生离线 OCR 或 macOS Apple Vision 离线 OCR，安装即可直接用。如需更高准确率可按需切换 OpenAI 兼容视觉大模型或本地大模型。"
                 }
               },
               {
@@ -231,7 +231,7 @@
         <div class="container">
           <div class="badge">
             <span class="badge-dot"></span>
-            <span data-i18n="hero_badge">免费开源 · 下载即用 · 最新版本 v0.2.36</span>
+            <span data-i18n="hero_badge">免费开源 · 下载即用 · 最新版本 v0.2.37</span>
           </div>
 
           <h1>
@@ -240,7 +240,7 @@
           </h1>
 
           <p class="hero-sub" data-i18n="hero_sub">
-            不用注册、不用买会员、打开就能用。选中文字即刻翻译，截张图就能认字翻成中文，复制过的文字和图片也会帮你留存随时找回——安装包只有约 5 MB，安静不占内存。
+            不用注册、不用买会员、打开就能用。选中文字即刻翻译，截张图就能认字翻成中文，复制过的文字和图片也会帮你留存随时找回——原生 Tauri v2 轻量构建（Windows 约 6 MB，macOS Universal 通用包已通过 Apple 公证）。
           </p>
 
           <div class="hero-cta">
@@ -278,7 +278,7 @@
           <div class="hero-meta">
             <span data-i18n="hero_m1">✓ 完全免费 · 无需注册登录</span>
             <span data-i18n="hero_m2">✓ 支持 Windows 与 Mac（M 系列 / Intel）</span>
-            <span data-i18n="hero_m3">✓ 仅约 5 MB · 不卡电脑</span>
+            <span data-i18n="hero_m3">✓ 轻量原生 · macOS 已公证</span>
           </div>
 
           <div class="hero-showcase">
@@ -511,7 +511,7 @@
               <tbody>
                 <tr>
                   <td>占电脑空间吗？</td>
-                  <td class="highlight">只有约 5 MB，开机无感</td>
+                  <td class="highlight">轻量原生（Win 约 6 MB），开机无感</td>
                   <td class="check-no">动辄 80 ~ 250 MB</td>
                 </tr>
                 <tr>
@@ -680,7 +680,7 @@
             class="btn btn-light"
             data-i18n="cta_btn"
           >
-            下载最新版本 v0.2.36
+            下载最新版本 v0.2.37
           </a>
         </div>
       </section>
