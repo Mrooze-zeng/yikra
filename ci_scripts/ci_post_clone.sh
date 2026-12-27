@@ -60,6 +60,9 @@ fi
 TAURI_TARGET="${TAURI_TARGET:-universal-apple-darwin}"
 TAURI_BUNDLES="${TAURI_BUNDLES:-app}"
 
+# Xcode Cloud exports CI=TRUE (uppercase), which Tauri CLI (clap) rejects; normalize to lowercase.
+export CI=true
+
 TAURI_EXTRA_ARGS=""
 if [ -z "${TAURI_SIGNING_PRIVATE_KEY:-}" ]; then
   echo "TAURI_SIGNING_PRIVATE_KEY not set; disabling updater artifacts for this build."
