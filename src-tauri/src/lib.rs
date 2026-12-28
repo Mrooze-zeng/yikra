@@ -113,7 +113,26 @@ fn show_popup_near_cursor(app: &AppHandle) {
 
 fn show_toolbar_near_cursor(app: &AppHandle) {
     if let Some(toolbar) = app.get_webview_window("toolbar") {
-        if let Ok(pos) = app.cursor_position() {
+        // 优先定位到选中文本的锚点（拖拽取选区顶部中点，双击取词语位置），而非异步结束后的鼠标停留处
+        let anchor_opt = mouse_watch::take_last_selection_anchor();
+        let target_pos = if let Some((ax, ay, is_logical)) = anchor_opt {
+            if is_logical {
+                let scale = app
+                    .cursor_position()
+                    .ok()
+                    .and_then(|cp| monitor_bounds_at_cursor(app, &toolbar, cp))
+                    .map(|(_, _, _, _, s)| s)
+                    .or_else(|| toolbar.scale_factor().ok())
+                    .unwrap_or(1.0);
+                Some(PhysicalPosition::new(ax * scale, ay * scale))
+            } else {
+                Some(PhysicalPosition::new(ax, ay))
+            }
+        } else {
+            app.cursor_position().ok()
+        };
+
+        if let Some(pos) = target_pos {
             let (x, y) =
                 if let Some((mx, my, mw, _mh, scale)) = monitor_bounds_at_cursor(app, &toolbar, pos)
                 {

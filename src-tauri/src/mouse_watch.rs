@@ -1,8 +1,43 @@
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::Arc;
-#[cfg(target_os = "windows")]
-use std::sync::{Mutex, OnceLock};
+use std::sync::{Arc, Mutex, OnceLock};
+use std::time::{Duration, Instant};
 use tauri::AppHandle;
+
+#[derive(Clone, Copy)]
+struct SelectionAnchor {
+    x: f64,
+    y: f64,
+    is_logical: bool,
+    at: Instant,
+}
+
+fn selection_anchor_store() -> &'static Mutex<Option<SelectionAnchor>> {
+    static STORE: OnceLock<Mutex<Option<SelectionAnchor>>> = OnceLock::new();
+    STORE.get_or_init(|| Mutex::new(None))
+}
+
+#[cfg(any(target_os = "windows", target_os = "macos"))]
+fn set_last_selection_anchor(x: f64, y: f64, is_logical: bool) {
+    if let Ok(mut guard) = selection_anchor_store().lock() {
+        *guard = Some(SelectionAnchor {
+            x,
+            y,
+            is_logical,
+            at: Instant::now(),
+        });
+    }
+}
+
+/// 取出最近 3 秒内记录的选区文本锚点 `(x, y, is_logical)`，供悬浮胶囊精准定位到所选文本正上方。
+pub fn take_last_selection_anchor() -> Option<(f64, f64, bool)> {
+    let mut guard = selection_anchor_store().lock().ok()?;
+    let anchor = guard.take()?;
+    if anchor.at.elapsed() <= Duration::from_secs(3) {
+        Some((anchor.x, anchor.y, anchor.is_logical))
+    } else {
+        None
+    }
+}
 
 #[cfg(target_os = "windows")]
 #[derive(Clone, Copy)]
@@ -593,6 +628,12 @@ where
                         was_down = is_down;
                         continue;
                     }
+                    let (ax, ay) = if is_drag_select {
+                        (((down_pos.0 + pt.x) as f64) / 2.0, down_pos.1.min(pt.y) as f64)
+                    } else {
+                        (pt.x as f64, pt.y as f64)
+                    };
+                    set_last_selection_anchor(ax, ay, false);
                     let app_clone = app.clone();
                     on_select(app_clone);
                 } else {
@@ -785,6 +826,12 @@ where
 
                 if is_drag_select || is_double_click {
                     last_click_up = None;
+                    let (ax, ay) = if is_drag_select {
+                        ((down_pos.0 + pt.0) / 2.0, down_pos.1.min(pt.1))
+                    } else {
+                        (pt.0, pt.1)
+                    };
+                    set_last_selection_anchor(ax, ay, true);
                     let app_clone = app.clone();
                     on_select(app_clone);
                 } else {
