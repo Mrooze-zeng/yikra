@@ -17,7 +17,7 @@ use config::{load_config, save_config, AppConfig};
 use history::{append_history, clear_history, delete_history_item, load_history, HistoryItem};
 use mouse_watch::{start_mouse_watcher, MouseWatchState};
 use screenshot::{
-    capture_primary_screen, clear_capture, copy_base64_png_to_clipboard, crop_captured_base64,
+    capture_screen_at_cursor, clear_capture, copy_base64_png_to_clipboard, crop_captured_base64,
     save_base64_png_to_dir, ScreenshotState,
 };
 use selection::{get_selected_text, has_visible_text, trigger_paste};
@@ -361,12 +361,36 @@ fn trigger_screenshot(app: AppHandle) {
         let _ = popup.hide();
     }
 
-    match capture_primary_screen(&state) {
+    let cursor_pos = app.cursor_position().ok();
+    let target_bounds = cursor_pos.and_then(|pos| {
+        app.get_webview_window("screenshot")
+            .and_then(|w| monitor_bounds_at_cursor(&app, &w, pos))
+    });
+
+    // macOS 下 xcap Monitor::x/y/width/height 为逻辑点坐标，Windows 下为物理像素坐标
+    let xcap_cursor = cursor_pos.map(|pos| {
+        #[cfg(target_os = "macos")]
+        {
+            let scale = target_bounds.map(|(_, _, _, _, s)| s).unwrap_or(1.0);
+            ((pos.x / scale).round() as i32, (pos.y / scale).round() as i32)
+        }
+        #[cfg(not(target_os = "macos"))]
+        {
+            (pos.x.round() as i32, pos.y.round() as i32)
+        }
+    });
+
+    match capture_screen_at_cursor(&state, xcap_cursor) {
         Ok(captured) => {
             if let Some(win) = app.get_webview_window("screenshot") {
                 let _ = win.set_decorations(false);
                 let _ = win.set_always_on_top(true);
-                if let Ok(Some(monitor)) = win.primary_monitor().or_else(|_| win.current_monitor()) {
+                if let Some((mx, my, mw, mh, _scale)) = target_bounds {
+                    let _ = win.set_position(PhysicalPosition::new(mx as i32, my as i32));
+                    let _ = win.set_size(tauri::PhysicalSize::new(mw as u32, mh as u32));
+                } else if let Ok(Some(monitor)) =
+                    win.primary_monitor().or_else(|_| win.current_monitor())
+                {
                     let _ = win.set_position(*monitor.position());
                     let _ = win.set_size(*monitor.size());
                 }

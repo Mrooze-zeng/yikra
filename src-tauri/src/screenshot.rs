@@ -59,19 +59,49 @@ fn encode_png_data_url(img: &DynamicImage) -> Result<String, String> {
     Ok(format!("data:image/png;base64,{}", STANDARD.encode(buf)))
 }
 
-/// 截取主显示器（后续可扩展多屏光标定位）。
-pub fn capture_primary_screen(state: &ScreenshotState) -> Result<CapturedScreen, String> {
+/// 截取光标所在显示器（多屏场景下自动匹配鼠标当前屏幕，失败时回退主显示器）。
+pub fn capture_screen_at_cursor(
+    state: &ScreenshotState,
+    cursor: Option<(i32, i32)>,
+) -> Result<CapturedScreen, String> {
     #[cfg(target_os = "macos")]
     if !mac_screen_capture::ensure_access() {
         return Err(MAC_SCREEN_CAPTURE_PERMISSION_ERROR.to_string());
     }
 
     let monitors = Monitor::all().map_err(|e| format!("枚举显示器失败: {e}"))?;
-    let monitor = monitors
-        .into_iter()
-        .find(|m| m.is_primary())
-        .or_else(|| Monitor::all().ok().and_then(|mut list| list.pop()))
-        .ok_or_else(|| "未找到可用显示器".to_string())?;
+    let target_idx = if let Some((cx, cy)) = cursor {
+        monitors
+            .iter()
+            .position(|m| {
+                let mx = m.x();
+                let my = m.y();
+                let mw = m.width() as i32;
+                let mh = m.height() as i32;
+                cx >= mx && cx < mx + mw && cy >= my && cy < my + mh
+            })
+            .or_else(|| {
+                // 若存在 DPI 舍入偏差，选择中心点距离光标最近的显示器
+                monitors.iter().enumerate().min_by_key(|(_, m)| {
+                    let mid_x = m.x() + m.width() as i32 / 2;
+                    let mid_y = m.y() + m.height() as i32 / 2;
+                    let dx = (cx - mid_x) as i64;
+                    let dy = (cy - mid_y) as i64;
+                    dx * dx + dy * dy
+                }).map(|(i, _)| i)
+            })
+    } else {
+        None
+    };
+
+    let monitor = match target_idx {
+        Some(idx) => monitors.into_iter().nth(idx),
+        None => monitors
+            .into_iter()
+            .find(|m| m.is_primary())
+            .or_else(|| Monitor::all().ok().and_then(|mut list| list.pop())),
+    }
+    .ok_or_else(|| "未找到可用显示器".to_string())?;
 
     let rgba = monitor
         .capture_image()
