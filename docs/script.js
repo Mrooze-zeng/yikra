@@ -98,7 +98,7 @@
     });
   });
   // 动态同步 GitHub Latest Release 版本号、精确系统包直链与 macOS 芯片选择弹窗
-  const VERSION_CACHE_KEY = "lt-latest-release-v5";
+  const VERSION_CACHE_KEY = "lt-latest-release-v6";
 
   function escapeHtml(value) {
     return String(value == null ? "" : value)
@@ -265,16 +265,18 @@
       valid.find((a) => lower(a).endsWith(".exe"));
     const winMsi = valid.find((a) => lower(a).endsWith(".msi"));
     const dmgs = valid.filter((a) => lower(a).endsWith(".dmg"));
-    const macUniversal = dmgs.find((a) => lower(a).includes("universal"));
-    const macArm = dmgs.find((a) => lower(a).includes("aarch64") || lower(a).includes("arm64"));
-    const macIntel = dmgs.find(
+    const appZips = valid.filter((a) => lower(a).endsWith(".app.zip"));
+    const macPkgs = dmgs.length > 0 ? dmgs : appZips;
+    const macUniversal = macPkgs.find((a) => lower(a).includes("universal"));
+    const macArm = macPkgs.find((a) => lower(a).includes("aarch64") || lower(a).includes("arm64"));
+    const macIntel = macPkgs.find(
       (a) =>
         lower(a).includes("x86_64") ||
         lower(a).includes("x64") ||
         lower(a).includes("amd64") ||
         lower(a).includes("intel")
     );
-    const macFallback = !macUniversal && !macArm && !macIntel ? dmgs[0] : null;
+    const macFallback = !macUniversal && !macArm && !macIntel ? macPkgs[0] : null;
     const toItem = (a) => {
       if (!a || typeof a.browser_download_url !== "string") return null;
       const url = safeHttpsUrl(a.browser_download_url, "");
