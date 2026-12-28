@@ -79,11 +79,46 @@ jobs:
       - name: Install frontend dependencies
         run: npm install
 
+      - name: Prepare Apple notarization credentials (if configured)
+        env:
+          APPLE_API_KEY_P8: ${{ secrets.APPLE_API_KEY_P8 }}
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+          APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+        run: |
+          set -euo pipefail
+          if [ -n "$APPLE_CERTIFICATE" ] && [ -n "$APPLE_SIGNING_IDENTITY" ]; then
+            echo "macOS Developer ID signing: enabled"
+          else
+            echo "macOS Developer ID signing: disabled (missing APPLE_CERTIFICATE or APPLE_SIGNING_IDENTITY)"
+          fi
+
+          if [ -n "$APPLE_API_KEY_P8" ] && [ -n "$APPLE_API_ISSUER" ] && [ -n "$APPLE_API_KEY" ]; then
+            KEY_FILE="${RUNNER_TEMP}/AuthKey.p8"
+            umask 077
+            printf '%s\n' "$APPLE_API_KEY_P8" > "$KEY_FILE"
+            echo "APPLE_API_KEY_PATH=${KEY_FILE}" >> "$GITHUB_ENV"
+            echo "macOS notarization (App Store Connect API): enabled"
+          else
+            echo "macOS notarization: disabled (missing APPLE_API_KEY_P8, APPLE_API_ISSUER, or APPLE_API_KEY)"
+          fi
+
       - name: Build macOS universal installer & signatures
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+          APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
         run: npm run tauri build -- --target universal-apple-darwin
+
+      - name: Cleanup temporary Apple API key
+        if: always()
+        run: |
+          rm -f "${RUNNER_TEMP}/AuthKey.p8"
 
       - name: Upload macOS artifacts
         uses: actions/upload-artifact@v4
