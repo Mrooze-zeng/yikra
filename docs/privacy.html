@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>隐私政策 Privacy Policy — 轻译（Light Translator）</title>
+    <meta name="description" content="轻译（Light Translator）隐私政策：开源免费桌面翻译工具，数据全部保存在本地，不收集或上传个人隐私信息。" />
+    <link rel="canonical" href="https://mrooze-zeng.github.io/yikra/privacy.html" />
+    <link rel="icon" type="image/svg+xml" href="assets/logo.svg" />
+    <link rel="stylesheet" href="styles.css?v=8" />
+    <style>
+      .policy-wrap {
+        max-width: 780px;
+        margin: 0 auto;
+        padding: 48px 20px 80px;
+        line-height: 1.75;
+      }
+      .policy-wrap h1 {
+        font-size: clamp(26px, 4vw, 36px);
+        margin: 0 0 8px;
+      }
+      .policy-meta {
+        font-size: 13px;
+        color: var(--text-muted);
+        margin-bottom: 32px;
+      }
+      .policy-card {
+        background: var(--bg-elevated);
+        border: 1px solid var(--border);
+        border-radius: 18px;
+        padding: 28px;
+        margin-bottom: 20px;
+      }
+      .policy-card h2 {
+        font-size: 18px;
+        margin: 0 0 12px;
+      }
+      .policy-card p,
+      .policy-card li {
+        font-size: 14.5px;
+        color: var(--text-secondary);
+      }
+      .policy-card ul {
+        margin: 8px 0 0;
+        padding-left: 20px;
+      }
+      .policy-back {
+        display: inline-block;
+        margin-bottom: 24px;
+        color: var(--accent);
+        font-weight: 600;
+        text-decoration: none;
+        font-size: 14px;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="policy-wrap">
+      <a class="policy-back" href="./">← 返回轻译官网 / Back to Home</a>
+      <h1>隐私政策 · Privacy Policy</h1>
+      <p class="policy-meta">生效日期 / Effective Date：2026-12-28 · 轻译（Light Translator）</p>
+
+      <section class="policy-card">
+        <h2>1. 核心承诺（不收集个人数据）</h2>
+        <p>
+          轻译（Light Translator）是一款开源、免费、无需注册登录的桌面翻译与效率工具。我们<strong>不收集、不存储、不追踪、也不出售</strong>您的任何个人身份信息或使用行为数据。
+        </p>
+        <p>
+          Light Translator is a free, open-source desktop utility that requires no account. We do not collect, store, track, or sell any personal information or usage telemetry.
+        </p>
+      </section>
+
+      <section class="policy-card">
+        <h2>2. 本地数据存储</h2>
+        <ul>
+          <li><strong>偏好设置与 API Key</strong>：仅保存在您本机应用数据目录的 <code>config.json</code> 中，绝不会上传至开发者服务器。</li>
+          <li><strong>翻译历史与剪贴板历史</strong>：全部本地存储（各最多保留最近 100 条），可随时暂停监听或一键清空；剪贴板图片仅保存在本机 <code>clipboard-media/</code> 目录。</li>
+          <li><strong>离线 OCR 识别</strong>：默认调用系统原生离线引擎（Windows <code>Windows.Media.Ocr</code> / macOS Apple Vision），截图不会离开您的设备。</li>
+        </ul>
+      </section>
+
+      <section class="policy-card">
+        <h2>3. 网络请求说明</h2>
+        <p>仅在以下场景，软件会直接从您的设备向对应第三方服务发起请求：</p>
+        <ul>
+          <li>您主动发起文本翻译时，将待翻译文本发送至您当前选定的翻译引擎（如 Microsoft Edge、Google、MyMemory 或您自行配置的 OpenAI 兼容接口）。</li>
+          <li>您选择视觉大模型 OCR 时，将截取的图片发送至您自行配置的接口地址。</li>
+          <li>检查软件更新时，请求 GitHub Releases 获取最新版本号与更新清单。</li>
+        </ul>
+      </section>
+
+      <section class="policy-card">
+        <h2>4. 系统权限用途</h2>
+        <ul>
+          <li><strong>辅助功能权限（macOS）</strong>：仅用于在您划词时读取所选文本，以及在快捷剪贴板浮窗中选择条目后执行粘贴。</li>
+          <li><strong>屏幕录制权限（macOS）</strong>：仅用于您主动触发截图翻译或截图标注时获取屏幕画面，不会在后台持续录屏。</li>
+        </ul>
+      </section>
+
+      <section class="policy-card">
+        <h2>5. 联系我们 / Contact</h2>
+        <p>
+          如对本隐私政策有任何疑问，可通过 GitHub 仓库反馈：
+          <a href="https://github.com/Mrooze-zeng/yikra/issues" target="_blank" rel="noopener">
+            https://github.com/Mrooze-zeng/yikra/issues
+          </a>
+        </p>
+      </section>
+    </main>
+  </body>
+</html>
