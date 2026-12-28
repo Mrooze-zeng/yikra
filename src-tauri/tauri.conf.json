@@ -100,6 +100,7 @@
     },
     "macOS": {
       "minimumSystemVersion": "11.0",
+      "hardenedRuntime": true,
       "infoPlist": "Info.plist"
     },
     "icon": [
