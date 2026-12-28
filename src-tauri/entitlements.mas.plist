@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <!-- Mandatory for Mac App Store & TestFlight (Track 2 only; GitHub Release remains non-sandboxed) -->
+  <key>com.apple.security.app-sandbox</key>
+  <true/>
+  <!-- Required for translation API HTTPS requests (Google / Edge / MyMemory) -->
+  <key>com.apple.security.network.client</key>
+  <true/>
+  <!-- Required for user-initiated screenshot & file save/open dialogs -->
+  <key>com.apple.security.files.user-selected.read-write</key>
+  <true/>
+  <!-- Required for saving exported images to Downloads when selected -->
+  <key>com.apple.security.files.downloads.read-write</key>
+  <true/>
+  <!-- WKWebView JavaScript JIT & memory compatibility under Hardened Runtime -->
+  <key>com.apple.security.cs.allow-jit</key>
+  <true/>
+  <key>com.apple.security.cs.allow-unsigned-executable-memory</key>
+  <true/>
+</dict>
+</plist>

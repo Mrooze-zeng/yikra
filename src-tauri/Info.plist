@@ -4,6 +4,8 @@
 <dict>
   <key>LSApplicationCategoryType</key>
   <string>public.app-category.productivity</string>
+  <key>ITSAppUsesNonExemptEncryption</key>
+  <false/>
   <key>NSScreenCaptureUsageDescription</key>
   <string>轻译需要屏幕录制权限以截取屏幕区域并进行 OCR 翻译。</string>
   <key>NSAccessibilityUsageDescription</key>
