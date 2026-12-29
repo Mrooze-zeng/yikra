@@ -164,8 +164,82 @@
         const listEl = document.getElementById("cl-list");
         const statusEl = document.getElementById("cl-status");
         const API_URL = "https://api.github.com/repos/Mrooze-zeng/yikra/releases?per_page=20";
-        const CACHE_KEY = "lt-changelog-v1";
+        const CACHE_KEY = "lt-changelog-v2";
         const MIRROR = "https://gh-proxy.com/";
+
+        const CURATED_NOTES = {
+          "v0.2.56": [
+            "新增原生屏幕录制：macOS 调用系统 screencapture 输出 .mov，Windows 调用本机 ffmpeg 输出 .mp4，停止后自动写入剪贴板视频历史。",
+            "主窗口原生标题栏浅/深色自动同步应用内主题（Windows / macOS）。",
+            "剪贴板有效时长默认值调整为 7 天（10080 分钟），到期自动清除记录与图片缓存。",
+            "同步更新 README 与官网介绍。",
+          ],
+          "v0.2.55": [
+            "新增远程桌面 / 虚拟机窗口识别（mstsc、VMware、VirtualBox、Hyper-V、无影云桌面、ToDesk、RustDesk 等），防止宿主机悬浮胶囊穿透叠到虚拟机内。",
+          ],
+          "v0.2.54": [
+            "悬浮胶囊改用纯不透明内联背景色（#ffffff / #18181b），规避云端虚拟显卡与 RDP 的半透明层合成异常。",
+            "移除临时主题诊断日志。",
+          ],
+          "v0.2.53": [
+            "发布临时诊断测试包，定位到宿主机轻译穿透叠加虚拟机窗口的根本原因。",
+          ],
+          "v0.2.52": [
+            "剪贴板新增视频文件支持（.mp4 / .mov / .mkv / .webm / .avi 等），零拷贝记录路径与大小，支持 Windows CF_HDROP 与 macOS POSIX file 原生回贴。",
+            "剪贴板新增有效时长设置（永久 / 10 分钟 / 1 小时 / 1 天 / 7 天 / 30 天）并定期自动清理。",
+            "缓存 TTL 减少磁盘 I/O，预检 CF_HDROP 减少剪贴板锁竞争，修复 windows-sys 0.59 GlobalFree 导入路径。",
+          ],
+          "v0.2.51": [
+            "合入剪贴板视频文件支持与有效时长自动清理（Windows 因 GlobalFree 导入路径于 v0.2.52 修复）。",
+          ],
+          "v0.2.50": [
+            "切换主题时实时上报 EFFECTIVE_DARK，精简为单一事件通道驱动悬浮胶囊。",
+          ],
+          "v0.2.49": [
+            "悬浮胶囊改为单一权威源驱动主题（主窗口实际渲染色 → Rust → toolbar-prepare），彻底消除浅/深色交替。",
+            "官网下载弹窗与客户端自动更新新增中国区镜像加速（gh-proxy.com + git.yylx.win 双回退源）。",
+          ],
+          "v0.2.48": [
+            "点击主题按钮立即持久化并同步所有窗口（无需再点底部「保存」）。",
+            "新增官网下载弹窗与客户端自动更新国内加速开关。",
+          ],
+          "v0.2.47": [
+            "改为隐藏态预绘制完成后再显窗（reveal_toolbar_cmd），并统一主界面配色（#18181b / #ffffff）。",
+          ],
+          "v0.2.46": [
+            "改为通过 Tauri 原生窗口主题同步辅助窗口浅/深色。",
+          ],
+          "v0.2.45": [
+            "在显窗前注入主题 class，优化隐藏态 WebView2 首帧绘制。",
+          ],
+          "v0.2.44": [
+            "强制 WebView2 原生透明背景（backgroundColor: #00000000），避免系统默认白底闪烁。",
+          ],
+          "v0.2.43": [
+            "新增 public/theme-init.js 首帧主题预加载、Windows 强制置顶不抢焦点，并收窄输入框误判规则。",
+          ],
+          "v0.2.42": [
+            "多屏截图预解码新屏幕图像后再移窗，消除跨屏切换闪烁。",
+          ],
+          "v0.2.41": [
+            "支持截屏未框选时随鼠标跨屏自动切换目标显示器。",
+          ],
+          "v0.2.40": [
+            "接入 tauri-plugin-single-instance 单实例锁，杜绝双开双胶囊。",
+            "修复多屏截图仅截取主显示器的问题，改为按光标所在显示器截取。",
+            "GitHub Actions 接入全脱敏 Secrets，正式支持 macOS Universal Developer ID 自动签名与 Apple 公证。",
+          ],
+          "v0.2.38": [
+            "悬浮胶囊改为锚定在实际选中文本正上方（不再跟随鼠标停留处）。",
+          ],
+          "v0.2.36": [
+            "重构原子化发版流水线，修复 latest.json 链接与 macOS 死代码警告。",
+          ],
+        };
+
+        function isBoilerplate(line) {
+          return /Windows & macOS .* installers with auto-updater signature/i.test(line);
+        }
 
         function esc(s) {
           return String(s == null ? "" : s)
@@ -184,17 +258,21 @@
           if (!published.length) return;
           listEl.innerHTML = published
             .map((r, idx) => {
-              const tag = esc(r.tag_name || r.name || "");
+              const rawTag = String(r.tag_name || r.name || "");
+              const tag = esc(rawTag);
               const date = r.published_at ? esc(String(r.published_at).slice(0, 10)) : "";
               const latest = idx === 0 ? ' <span class="cl-tag-latest">Latest</span>' : "";
-              const bodyLines = String(r.body || "")
-                .split(/\r?\n/)
-                .map((l) => l.trim())
-                .filter((l) => l && !l.startsWith("## ") && !l.startsWith("**Full Changelog**"))
-                .slice(0, 12);
+              const curated = CURATED_NOTES[rawTag];
+              const bodyLines = curated
+                ? curated
+                : String(r.body || "")
+                    .split(/\r?\n/)
+                    .map((l) => l.trim())
+                    .filter((l) => l && !l.startsWith("## ") && !l.startsWith("**Full Changelog**") && !isBoilerplate(l))
+                    .slice(0, 12);
               const bodyHtml = bodyLines.length
                 ? `<ul class="cl-body">${bodyLines.map((l) => `<li>${esc(l.replace(/^[-*]\s+/, ""))}</li>`).join("")}</ul>`
-                : `<p class="cl-date" style="margin:0">包含常规构建与优化更新，详情见 Release 页面。</p>`;
+                : `<p class="cl-date" style="margin:0">常规版本构建与稳定性优化。</p>`;
               const assets = Array.isArray(r.assets) ? r.assets : [];
               const win = assets.find((a) => a && typeof a.name === "string" && a.name.toLowerCase().endsWith("-setup.exe"));
               const mac = assets.find((a) => a && typeof a.name === "string" && a.name.toLowerCase().endsWith(".dmg"));
