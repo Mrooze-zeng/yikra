@@ -25,7 +25,6 @@ export default function SelectionToolbar() {
     let unlistenPrepare: (() => void) | undefined;
     listen<boolean>("toolbar-prepare", (event) => {
       const dark = Boolean(event.payload);
-      invoke("log_theme_client_cmd", { msg: `toolbar-prepare payload=${String(event.payload)} dark=${dark}` }).catch(() => {});
       document.documentElement.classList.toggle("dark", dark);
       document.documentElement.style.colorScheme = dark ? "dark" : "light";
       setIsDark(dark);
@@ -42,7 +41,6 @@ export default function SelectionToolbar() {
     let unlistenSync: (() => void) | undefined;
     listen<boolean>("toolbar-theme-sync", (event) => {
       const dark = Boolean(event.payload);
-      invoke("log_theme_client_cmd", { msg: `toolbar-theme-sync payload=${String(event.payload)} dark=${dark}` }).catch(() => {});
       document.documentElement.classList.toggle("dark", dark);
       document.documentElement.style.colorScheme = dark ? "dark" : "light";
       setIsDark(dark);
@@ -81,13 +79,13 @@ export default function SelectionToolbar() {
 
   return (
     <div className="flex h-full w-full items-center justify-center bg-transparent select-none">
-      {/* 胶囊贴合整个透明窗口，颜色与主界面主题色严格一致（#18181b / #ffffff），不抢焦点 */}
+      {/* 胶囊贴合整个透明窗口，使用纯不透明背景色避免虚拟显卡 / RDP 透明合成异常 */}
       <div
-        className={`flex h-full w-full items-center justify-center gap-1 rounded-[12px] border px-1.5 transition-none ${
-          isDark
-            ? "border-white/10 bg-[#18181b]/95"
-            : "border-slate-200/90 bg-white/95"
-        }`}
+        style={{
+          backgroundColor: isDark ? "#18181b" : "#ffffff",
+          borderColor: isDark ? "rgba(255,255,255,0.12)" : "rgba(226,232,240,0.95)",
+        }}
+        className="flex h-full w-full items-center justify-center gap-1 rounded-[12px] border px-1.5 transition-none"
       >
         <button
           onClick={handleTranslate}

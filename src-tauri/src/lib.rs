@@ -9,9 +9,8 @@ mod translator;
 
 use arboard::Clipboard;
 use clipboard_history::{
-    clear_clipboard_history, delete_clipboard_item, get_item_image_data_url,
-    prune_expired_items, restore_item_to_clipboard,
-    start_clipboard_watcher, ClipboardHistoryItem, ClipboardWatchState,
+    clear_clipboard_history, delete_clipboard_item, get_item_image_data_url, prune_expired_items,
+    restore_item_to_clipboard, start_clipboard_watcher, ClipboardHistoryItem, ClipboardWatchState,
 };
 use config::{load_config, save_config, AppConfig};
 use history::{append_history, clear_history, delete_history_item, load_history, HistoryItem};
@@ -21,8 +20,8 @@ use screenshot::{
     save_base64_png_to_dir, ScreenshotState,
 };
 use selection::{get_selected_text, has_visible_text, trigger_paste};
-use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Mutex;
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Emitter, Manager, PhysicalPosition, State, WindowEvent};
@@ -111,8 +110,7 @@ fn show_popup_near_cursor(app: &AppHandle) {
     }
 }
 
-static EFFECTIVE_DARK: std::sync::atomic::AtomicBool =
-    std::sync::atomic::AtomicBool::new(false);
+static EFFECTIVE_DARK: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 static EFFECTIVE_DARK_SET: std::sync::atomic::AtomicBool =
     std::sync::atomic::AtomicBool::new(false);
 
@@ -133,30 +131,10 @@ fn is_effective_dark(app: &AppHandle, theme_mode: &str) -> bool {
     }
 }
 
-fn append_theme_log(app: &AppHandle, msg: &str) {
-    use std::io::Write;
-    let Ok(dir) = app.path().app_config_dir() else {
-        return;
-    };
-    let _ = std::fs::create_dir_all(&dir);
-    let path = dir.join("theme-debug.log");
-    let ts = chrono::Local::now().format("%H:%M:%S%.3f");
-    let pid = std::process::id();
-    if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(path) {
-        let _ = writeln!(f, "[{ts} pid={pid}] {msg}");
-    }
-}
-
-#[tauri::command]
-fn log_theme_client_cmd(app: AppHandle, msg: String) {
-    append_theme_log(&app, &format!("CLIENT {msg}"));
-}
-
 #[tauri::command]
 fn set_effective_dark_cmd(app: AppHandle, is_dark: bool) {
     EFFECTIVE_DARK.store(is_dark, Ordering::Relaxed);
     EFFECTIVE_DARK_SET.store(true, Ordering::Relaxed);
-    append_theme_log(&app, &format!("SET_EFFECTIVE_DARK is_dark={is_dark}"));
     if let Some(toolbar) = app.get_webview_window("toolbar") {
         let _ = toolbar.emit("toolbar-theme-sync", is_dark);
     }
@@ -226,42 +204,32 @@ fn show_toolbar_near_cursor(app: &AppHandle) {
         };
 
         if let Some(pos) = target_pos {
-            let (x, y) =
-                if let Some((mx, my, mw, _mh, scale)) = monitor_bounds_at_cursor(app, &toolbar, pos)
-                {
-                    let (bar_w, bar_h) = (116.0 * scale, 42.0 * scale);
-                    let x = (pos.x - bar_w / 2.0).clamp(mx + 8.0, (mx + mw - bar_w - 8.0).max(mx + 8.0));
-                    let mut y = pos.y - bar_h - 8.0 * scale;
-                    if y < my + 8.0 {
-                        y = pos.y + 12.0 * scale;
-                    }
-                    (x, y)
-                } else {
-                    (pos.x - 58.0, pos.y - 50.0)
-                };
+            let (x, y) = if let Some((mx, my, mw, _mh, scale)) =
+                monitor_bounds_at_cursor(app, &toolbar, pos)
+            {
+                let (bar_w, bar_h) = (116.0 * scale, 42.0 * scale);
+                let x =
+                    (pos.x - bar_w / 2.0).clamp(mx + 8.0, (mx + mw - bar_w - 8.0).max(mx + 8.0));
+                let mut y = pos.y - bar_h - 8.0 * scale;
+                if y < my + 8.0 {
+                    y = pos.y + 12.0 * scale;
+                }
+                (x, y)
+            } else {
+                (pos.x - 58.0, pos.y - 50.0)
+            };
 
             let _ = toolbar.set_position(PhysicalPosition::new(x as i32, y as i32));
             mouse_watch::capture_toolbar_anchor(x as i32, y as i32);
         }
         // 先让前端在隐藏状态下按真实主题完成绘制，再由前端回调 reveal_toolbar_cmd 显示，彻底杜绝闪烁与黑白交替
-        let cfg_theme = load_config(app).theme;
-        let main_theme = app.get_webview_window("main").and_then(|w| w.theme().ok());
-        let eff_set = EFFECTIVE_DARK_SET.load(Ordering::Relaxed);
-        let eff_val = EFFECTIVE_DARK.load(Ordering::Relaxed);
-        let is_dark = is_effective_dark(app, &cfg_theme);
-        append_theme_log(
-            app,
-            &format!(
-                "SHOW_TOOLBAR cfg.theme={cfg_theme:?} eff_set={eff_set} eff_val={eff_val} main_theme={main_theme:?} -> is_dark={is_dark}"
-            ),
-        );
+        let is_dark = is_effective_dark(app, &load_config(app).theme);
         let _ = toolbar.emit("toolbar-prepare", is_dark);
     }
 }
 
 #[tauri::command]
 fn reveal_toolbar_cmd(app: AppHandle) {
-    append_theme_log(&app, "REVEAL_TOOLBAR");
     reveal_toolbar_window(&app);
 }
 
@@ -275,17 +243,20 @@ fn toggle_clipboard_popup(app: AppHandle) {
     }
 
     if let Ok(pos) = app.cursor_position() {
-        let (x, y) = if let Some((mx, my, mw, mh, scale)) = monitor_bounds_at_cursor(&app, &win, pos)
-        {
-            let (w, h) = (360.0 * scale, 440.0 * scale);
-            let min_x = mx + 10.0;
-            let max_x = (mx + mw - w - 10.0).max(min_x);
-            let min_y = my + 10.0;
-            let max_y = (my + mh - h - 48.0).max(min_y);
-            ((pos.x - w / 2.0).clamp(min_x, max_x), (pos.y + 12.0).clamp(min_y, max_y))
-        } else {
-            (pos.x, pos.y)
-        };
+        let (x, y) =
+            if let Some((mx, my, mw, mh, scale)) = monitor_bounds_at_cursor(&app, &win, pos) {
+                let (w, h) = (360.0 * scale, 440.0 * scale);
+                let min_x = mx + 10.0;
+                let max_x = (mx + mw - w - 10.0).max(min_x);
+                let min_y = my + 10.0;
+                let max_y = (my + mh - h - 48.0).max(min_y);
+                (
+                    (pos.x - w / 2.0).clamp(min_x, max_x),
+                    (pos.y + 12.0).clamp(min_y, max_y),
+                )
+            } else {
+                (pos.x, pos.y)
+            };
         let _ = win.set_position(PhysicalPosition::new(x as i32, y as i32));
     }
 
@@ -426,16 +397,19 @@ fn trigger_selection_silent(app: AppHandle) {
             Ok(Err(err)) if err == selection::MAC_ACCESSIBILITY_PERMISSION_ERROR => {
                 if !PERMISSION_NOTICE_SHOWN.swap(true, Ordering::Relaxed) {
                     show_popup_near_cursor(&app);
-                    let _ = app.emit("popup-update", PopupPayload {
-                        mode: "selection".into(),
-                        source_text: String::new(),
-                        translated_text: String::new(),
-                        detected_lang: "auto".into(),
-                        target_lang: load_config(&app).target_lang,
-                        engine: "google".into(),
-                        loading: false,
-                        error: Some(err),
-                    });
+                    let _ = app.emit(
+                        "popup-update",
+                        PopupPayload {
+                            mode: "selection".into(),
+                            source_text: String::new(),
+                            translated_text: String::new(),
+                            detected_lang: "auto".into(),
+                            target_lang: load_config(&app).target_lang,
+                            engine: "google".into(),
+                            loading: false,
+                            error: Some(err),
+                        },
+                    );
                 }
                 return;
             }
@@ -470,7 +444,10 @@ fn xcap_cursor_for_bounds(
     #[cfg(target_os = "macos")]
     {
         let scale = bounds.map(|(_, _, _, _, s)| s).unwrap_or(1.0);
-        return ((pos.x / scale).round() as i32, (pos.y / scale).round() as i32);
+        return (
+            (pos.x / scale).round() as i32,
+            (pos.y / scale).round() as i32,
+        );
     }
     #[cfg(not(target_os = "macos"))]
     {
@@ -515,9 +492,8 @@ fn trigger_screenshot(app: AppHandle) {
                 let _ = win.emit("screenshot-captured", captured);
 
                 // 未开始框选前，随鼠标跨屏自动切换并重截目标显示器
-                let initial_key = target_bounds.map(|(mx, my, mw, mh, _)| {
-                    (mx as i32, my as i32, mw as u32, mh as u32)
-                });
+                let initial_key = target_bounds
+                    .map(|(mx, my, mw, mh, _)| (mx as i32, my as i32, mw as u32, mh as u32));
                 let app_follow = app.clone();
                 tauri::async_runtime::spawn(async move {
                     let mut active_key = initial_key;
@@ -542,7 +518,12 @@ fn trigger_screenshot(app: AppHandle) {
                         let Some(bounds) = monitor_bounds_at_cursor(&app_follow, &sw, pos) else {
                             continue;
                         };
-                        let key = (bounds.0 as i32, bounds.1 as i32, bounds.2 as u32, bounds.3 as u32);
+                        let key = (
+                            bounds.0 as i32,
+                            bounds.1 as i32,
+                            bounds.2 as u32,
+                            bounds.3 as u32,
+                        );
                         if active_key == Some(key) {
                             continue;
                         }
@@ -655,7 +636,11 @@ fn format_shortcut_for_menu(shortcut: &str) -> String {
     {
         let mut modifiers = Vec::new();
         let mut key = String::new();
-        for part in shortcut.split('+').map(str::trim).filter(|part| !part.is_empty()) {
+        for part in shortcut
+            .split('+')
+            .map(str::trim)
+            .filter(|part| !part.is_empty())
+        {
             match part.to_ascii_lowercase().as_str() {
                 "ctrl" | "control" => modifiers.push("⌃"),
                 "alt" | "option" => modifiers.push("⌥"),
@@ -701,7 +686,6 @@ fn set_theme_cmd(app: AppHandle, theme: String) -> Result<AppConfig, String> {
     };
     save_config(&app, &cfg)?;
     let effective = is_effective_dark(&app, &cfg.theme);
-    append_theme_log(&app, &format!("SET_THEME_CMD theme={:?} effective={effective}", cfg.theme));
     if cfg.theme == "dark" || cfg.theme == "light" {
         EFFECTIVE_DARK.store(effective, Ordering::Relaxed);
         EFFECTIVE_DARK_SET.store(true, Ordering::Relaxed);
@@ -1025,10 +1009,7 @@ async fn submit_screenshot_region(
 }
 
 #[tauri::command]
-async fn submit_screenshot_image_cmd(
-    app: AppHandle,
-    image_base64: String,
-) -> Result<(), String> {
+async fn submit_screenshot_image_cmd(app: AppHandle, image_base64: String) -> Result<(), String> {
     let state = app.state::<ScreenshotState>();
     clear_capture(&state);
 
@@ -1046,10 +1027,7 @@ async fn submit_screenshot_image_cmd(
 }
 
 #[tauri::command]
-fn copy_edited_screenshot_cmd(
-    app: AppHandle,
-    image_base64: String,
-) -> Result<(), String> {
+fn copy_edited_screenshot_cmd(app: AppHandle, image_base64: String) -> Result<(), String> {
     let state = app.state::<ScreenshotState>();
     copy_base64_png_to_clipboard(&image_base64)?;
     clear_capture(&state);
@@ -1060,10 +1038,7 @@ fn copy_edited_screenshot_cmd(
 }
 
 #[tauri::command]
-fn save_edited_screenshot_cmd(
-    app: AppHandle,
-    image_base64: String,
-) -> Result<String, String> {
+fn save_edited_screenshot_cmd(app: AppHandle, image_base64: String) -> Result<String, String> {
     let state = app.state::<ScreenshotState>();
     let saved_path = save_base64_png_to_dir(&app, &image_base64)?;
     clear_capture(&state);
@@ -1082,11 +1057,7 @@ fn hide_toolbar_cmd(app: AppHandle) {
 
 #[tauri::command]
 fn toolbar_translate_cmd(app: AppHandle, state: State<'_, SelectionState>) {
-    let text = state
-        .text
-        .lock()
-        .map(|g| g.clone())
-        .unwrap_or_default();
+    let text = state.text.lock().map(|g| g.clone()).unwrap_or_default();
     if let Some(toolbar) = app.get_webview_window("toolbar") {
         let _ = toolbar.hide();
     }
@@ -1168,8 +1139,12 @@ fn open_macos_permission_settings_cmd(permission: String) -> Result<(), String> 
     #[cfg(target_os = "macos")]
     {
         let pane = match permission.as_str() {
-            "screen_capture" => "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture",
-            "accessibility" => "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility",
+            "screen_capture" => {
+                "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture"
+            }
+            "accessibility" => {
+                "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility"
+            }
             _ => return Err("未知的 macOS 权限类型".to_string()),
         };
         std::process::Command::new("open")
@@ -1190,7 +1165,9 @@ fn open_macos_permission_settings_cmd(permission: String) -> Result<(), String> 
 fn open_external_url_cmd(url: String) -> Result<(), String> {
     let trimmed = url.trim();
     if (!trimmed.starts_with("https://") && !trimmed.starts_with("http://"))
-        || trimmed.chars().any(|c| c.is_control() || c.is_whitespace() || c == '"')
+        || trimmed
+            .chars()
+            .any(|c| c.is_control() || c.is_whitespace() || c == '"')
     {
         return Err("仅允许打开安全的 http/https 链接".to_string());
     }
@@ -1276,7 +1253,11 @@ pub fn run() {
 
             let watch_state = app.state::<MouseWatchState>();
             watch_state.set_enabled(cfg.auto_selection_toolbar);
-            start_mouse_watcher(handle.clone(), watch_state.enabled.clone(), trigger_selection_silent);
+            start_mouse_watcher(
+                handle.clone(),
+                watch_state.enabled.clone(),
+                trigger_selection_silent,
+            );
 
             let clip_watch_state = app.state::<ClipboardWatchState>();
             clip_watch_state.set_enabled(cfg.enable_clipboard_history);
@@ -1292,21 +1273,30 @@ pub fn run() {
             let select_item = MenuItem::with_id(
                 app,
                 "selection",
-                format!("划词翻译 ({})", format_shortcut_for_menu(&cfg.selection_shortcut)),
+                format!(
+                    "划词翻译 ({})",
+                    format_shortcut_for_menu(&cfg.selection_shortcut)
+                ),
                 true,
                 None::<&str>,
             )?;
             let shot_item = MenuItem::with_id(
                 app,
                 "screenshot",
-                format!("截图翻译 ({})", format_shortcut_for_menu(&cfg.screenshot_shortcut)),
+                format!(
+                    "截图翻译 ({})",
+                    format_shortcut_for_menu(&cfg.screenshot_shortcut)
+                ),
                 true,
                 None::<&str>,
             )?;
             let sep = PredefinedMenuItem::separator(app)?;
             let quit_item = MenuItem::with_id(app, "quit", "退出", true, None::<&str>)?;
 
-            let menu = Menu::with_items(app, &[&show_item, &select_item, &shot_item, &sep, &quit_item])?;
+            let menu = Menu::with_items(
+                app,
+                &[&show_item, &select_item, &shot_item, &sep, &quit_item],
+            )?;
 
             let mut tray_builder = TrayIconBuilder::new()
                 .menu(&menu)
@@ -1392,7 +1382,6 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             get_config,
-            log_theme_client_cmd,
             set_effective_dark_cmd,
             set_theme_cmd,
             update_config,
