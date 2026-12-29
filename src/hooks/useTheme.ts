@@ -3,20 +3,29 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { AppConfig, ThemeMode } from "../types";
 
-export function applyTheme(mode: ThemeMode) {
+export function applyTheme(mode: ThemeMode, reportToNative = false) {
   const root = document.documentElement;
   const prefersDark =
     typeof window !== "undefined" &&
     window.matchMedia("(prefers-color-scheme: dark)").matches;
   const isDark = mode === "dark" || (mode === "system" && prefersDark);
   root.classList.toggle("dark", isDark);
+  root.style.colorScheme = isDark ? "dark" : "light";
+  if (reportToNative) {
+    invoke("set_effective_dark_cmd", { isDark }).catch(() => {});
+  }
 }
 
 /**
  * 在所有窗口中初始化并实时同步主题（支持跟随系统自动切换）。
+ * toolbar 窗口由 Rust 单一权威源通过 `toolbar-prepare` 驱动，避免与 matchMedia 相互打架。
  */
-export function useThemeSync() {
+export function useThemeSync(windowLabel = "main") {
   useLayoutEffect(() => {
+    if (windowLabel === "toolbar") {
+      return;
+    }
+    const isMain = windowLabel === "main";
     let currentMode: ThemeMode = "system";
 
     // 支持 URL 参数预览（如 ?theme=dark / ?theme=light），不影响桌面端正常运行
@@ -30,7 +39,7 @@ export function useThemeSync() {
         paramTheme === "system"
       ) {
         currentMode = paramTheme;
-        applyTheme(currentMode);
+        applyTheme(currentMode, isMain);
         return;
       }
       const cached = localStorage.getItem("yike-theme") as ThemeMode | null;
@@ -40,7 +49,7 @@ export function useThemeSync() {
     } catch {
       // noop
     }
-    applyTheme(currentMode);
+    applyTheme(currentMode, isMain);
 
     invoke<AppConfig>("get_config")
       .then((cfg) => {
@@ -50,14 +59,14 @@ export function useThemeSync() {
         } catch {
           // noop
         }
-        applyTheme(currentMode);
+        applyTheme(currentMode, isMain);
       })
       .catch(() => {});
 
     const media = window.matchMedia("(prefers-color-scheme: dark)");
     const handleMediaChange = () => {
       if (currentMode === "system") {
-        applyTheme("system");
+        applyTheme("system", isMain);
       }
     };
     media.addEventListener("change", handleMediaChange);
@@ -70,7 +79,7 @@ export function useThemeSync() {
       } catch {
         // noop
       }
-      applyTheme(currentMode);
+      applyTheme(currentMode, isMain);
     }).then((fn) => {
       unlisten = fn;
     });
@@ -80,7 +89,7 @@ export function useThemeSync() {
         const next = e.newValue as ThemeMode;
         if (next === "light" || next === "dark" || next === "system") {
           currentMode = next;
-          applyTheme(currentMode);
+          applyTheme(currentMode, isMain);
         }
       }
     };
@@ -91,5 +100,5 @@ export function useThemeSync() {
       window.removeEventListener("storage", handleStorage);
       if (unlisten) unlisten();
     };
-  }, []);
+  }, [windowLabel]);
 }

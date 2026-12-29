@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import MainWindow from "./components/MainWindow";
 import SelectionToolbar from "./components/SelectionToolbar";
@@ -7,29 +7,26 @@ import ScreenshotOverlay from "./components/ScreenshotOverlay";
 import ClipboardPopup from "./components/ClipboardPopup";
 import { useThemeSync } from "./hooks/useTheme";
 
-export default function App() {
-  const [windowLabel, setWindowLabel] = useState<string>("main");
-  useThemeSync();
-
-  useEffect(() => {
-    try {
-      const paramView = new URLSearchParams(window.location.search).get("view");
-      if (
-        paramView === "toolbar" ||
-        paramView === "popup" ||
-        paramView === "main" ||
-        paramView === "clipboard_popup"
-      ) {
-        setWindowLabel(paramView);
-        return;
-      }
-      const win = getCurrentWindow();
-      setWindowLabel(win.label);
-    } catch {
-      // 在普通浏览器预览时默认展示主窗口
-      setWindowLabel("main");
+function initialWindowLabel(): string {
+  try {
+    const paramView = new URLSearchParams(window.location.search).get("view");
+    if (
+      paramView === "toolbar" ||
+      paramView === "popup" ||
+      paramView === "main" ||
+      paramView === "clipboard_popup"
+    ) {
+      return paramView;
     }
-  }, []);
+    return getCurrentWindow().label;
+  } catch {
+    return "main";
+  }
+}
+
+export default function App() {
+  const [windowLabel] = useState<string>(initialWindowLabel);
+  useThemeSync(windowLabel);
 
   const isShowcase =
     typeof window !== "undefined" &&

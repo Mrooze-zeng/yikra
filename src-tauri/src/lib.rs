@@ -111,15 +111,34 @@ fn show_popup_near_cursor(app: &AppHandle) {
     }
 }
 
+static EFFECTIVE_DARK: std::sync::atomic::AtomicBool =
+    std::sync::atomic::AtomicBool::new(false);
+static EFFECTIVE_DARK_SET: std::sync::atomic::AtomicBool =
+    std::sync::atomic::AtomicBool::new(false);
+
 fn is_effective_dark(app: &AppHandle, theme_mode: &str) -> bool {
     match theme_mode {
         "dark" => true,
         "light" => false,
-        _ => app
-            .get_webview_window("main")
-            .and_then(|w| w.theme().ok())
-            .map(|t| matches!(t, tauri::Theme::Dark))
-            .unwrap_or(false),
+        _ => {
+            if EFFECTIVE_DARK_SET.load(Ordering::Relaxed) {
+                EFFECTIVE_DARK.load(Ordering::Relaxed)
+            } else {
+                app.get_webview_window("main")
+                    .and_then(|w| w.theme().ok())
+                    .map(|t| matches!(t, tauri::Theme::Dark))
+                    .unwrap_or(false)
+            }
+        }
+    }
+}
+
+#[tauri::command]
+fn set_effective_dark_cmd(app: AppHandle, is_dark: bool) {
+    EFFECTIVE_DARK.store(is_dark, Ordering::Relaxed);
+    EFFECTIVE_DARK_SET.store(true, Ordering::Relaxed);
+    if let Some(toolbar) = app.get_webview_window("toolbar") {
+        let _ = toolbar.emit("toolbar-theme-sync", is_dark);
     }
 }
 
@@ -1329,6 +1348,7 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             get_config,
+            set_effective_dark_cmd,
             set_theme_cmd,
             update_config,
             translate_cmd,

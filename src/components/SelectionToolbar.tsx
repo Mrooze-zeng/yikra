@@ -28,7 +28,7 @@ export default function SelectionToolbar() {
       document.documentElement.classList.toggle("dark", dark);
       document.documentElement.style.colorScheme = dark ? "dark" : "light";
       setIsDark(dark);
-      // 等待 React 提交与浏览器完成这一帧绘制后，再通知 Rust 显示窗口（彻底消除先白后黑）
+      // 等待 React 提交与浏览器完成这一帧绘制后，再通知 Rust 显示窗口（单一权威源，零闪烁）
       window.requestAnimationFrame(() => {
         window.requestAnimationFrame(() => {
           invoke("reveal_toolbar_cmd").catch(() => {});
@@ -38,19 +38,20 @@ export default function SelectionToolbar() {
       unlistenPrepare = fn;
     });
 
-    // 同步主窗口或设置页的主题切换
-    const observer = new MutationObserver(() => {
-      setIsDark(document.documentElement.classList.contains("dark"));
-    });
-    observer.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ["class"],
+    let unlistenSync: (() => void) | undefined;
+    listen<boolean>("toolbar-theme-sync", (event) => {
+      const dark = Boolean(event.payload);
+      document.documentElement.classList.toggle("dark", dark);
+      document.documentElement.style.colorScheme = dark ? "dark" : "light";
+      setIsDark(dark);
+    }).then((fn) => {
+      unlistenSync = fn;
     });
 
     return () => {
       window.removeEventListener("keydown", handleKeyDown);
-      observer.disconnect();
       if (unlistenPrepare) unlistenPrepare();
+      if (unlistenSync) unlistenSync();
     };
   }, []);
 
