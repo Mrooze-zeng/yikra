@@ -129,7 +129,13 @@ export default function SettingsTab({
                     type="button"
                     onClick={() => {
                       onChangeConfig({ ...config, theme: opt.id });
+                      try {
+                        localStorage.setItem("yike-theme", opt.id);
+                      } catch {
+                        // noop
+                      }
                       applyTheme(opt.id);
+                      invoke("set_theme_cmd", { theme: opt.id }).catch(() => {});
                     }}
                     className={`flex items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-medium transition ${
                       active

@@ -246,6 +246,21 @@
     return DL_I18N[lang] || DL_I18N.zh;
   }
 
+  const CN_MIRROR_KEY = "lt-cn-mirror";
+  const CN_MIRROR_PREFIX = "https://ghfast.top/";
+  let useCnMirror = false;
+  try {
+    useCnMirror = localStorage.getItem(CN_MIRROR_KEY) === "1";
+  } catch (_) {}
+
+  function applyDownloadMirror(url) {
+    const safe = safeHttpsUrl(url, `${RELEASES_BASE}/latest`);
+    if (!useCnMirror || !/^https:\/\/github\.com\//i.test(safe)) {
+      return safe;
+    }
+    return `${CN_MIRROR_PREFIX}${safe}`;
+  }
+
   let latestReleaseInfo = null;
   let dlModalEl = null;
 
@@ -303,7 +318,7 @@
     const cls = ["dl-item"];
     if (opts && opts.primary && !isDisabled) cls.push("dl-item-primary");
     if (isDisabled) cls.push("dl-item-disabled");
-    const safeHref = escapeHtml(safeHttpsUrl(href, `${RELEASES_BASE}/latest`));
+    const safeHref = escapeHtml(applyDownloadMirror(href));
     return `<a class="${cls.join(" ")}" href="${safeHref}"${isDisabled ? ' target="_blank" rel="noopener"' : ""}>
       <span class="dl-item-left">
         <span class="dl-item-name">${escapeHtml(name)}${badge}</span>
@@ -365,6 +380,14 @@
     const versionLabel = info && info.tag ? info.tag : "";
     const safeVersion = escapeHtml(versionLabel);
     const safeFallback = escapeHtml(safeHttpsUrl(fallbackPage, `${RELEASES_BASE}/latest`));
+    const lang = (document.documentElement.getAttribute("lang") || "zh").toLowerCase().slice(0, 2);
+    const mirrorBarHtml =
+      lang === "zh"
+        ? `<label class="dl-mirror-bar" style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 12px;padding:8px 12px;border-radius:10px;border:1px solid rgba(99,102,241,0.28);background:rgba(99,102,241,0.08);font-size:12.5px;cursor:pointer;">
+            <span><strong>国内下载加速</strong>（经 ghfast.top 镜像转发）</span>
+            <input type="checkbox" id="dl-mirror-toggle"${useCnMirror ? " checked" : ""} style="width:16px;height:16px;accent-color:#6366f1;cursor:pointer;" />
+          </label>`
+        : "";
     dlModalEl.innerHTML = `<div class="dl-modal" role="dialog" aria-modal="true" aria-label="${escapeHtml(t.title)}">
       <div class="dl-modal-head">
         <div>
@@ -375,6 +398,7 @@
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
         </button>
       </div>
+      ${mirrorBarHtml}
       ${groupsHtml}
       <div class="dl-modal-foot">
         <span>${safeVersion ? `Release ${safeVersion}` : "GitHub Releases"}</span>
@@ -384,6 +408,16 @@
 
     const closeBtn = dlModalEl.querySelector(".dl-close");
     if (closeBtn) closeBtn.addEventListener("click", closeDlModal);
+    const mirrorToggle = dlModalEl.querySelector("#dl-mirror-toggle");
+    if (mirrorToggle) {
+      mirrorToggle.addEventListener("change", (e) => {
+        useCnMirror = Boolean(e.target.checked);
+        try {
+          localStorage.setItem(CN_MIRROR_KEY, useCnMirror ? "1" : "0");
+        } catch (_) {}
+        renderDlModal();
+      });
+    }
   }
 
   function closeDlModal() {

@@ -643,6 +643,20 @@ fn get_config(app: AppHandle) -> AppConfig {
 }
 
 #[tauri::command]
+fn set_theme_cmd(app: AppHandle, theme: String) -> Result<AppConfig, String> {
+    let mut cfg = load_config(&app);
+    cfg.theme = match theme.as_str() {
+        "dark" => "dark".to_string(),
+        "light" => "light".to_string(),
+        _ => "system".to_string(),
+    };
+    save_config(&app, &cfg)?;
+    sync_aux_windows_theme(&app, &cfg.theme);
+    let _ = app.emit("config-updated", cfg.clone());
+    Ok(cfg)
+}
+
+#[tauri::command]
 fn update_config(
     app: AppHandle,
     watch: State<'_, MouseWatchState>,
@@ -1315,6 +1329,7 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             get_config,
+            set_theme_cmd,
             update_config,
             translate_cmd,
             get_history,
