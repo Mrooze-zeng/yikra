@@ -652,7 +652,42 @@ fn register_shortcuts(app: &AppHandle, cfg: &AppConfig) -> Result<(), String> {
         .map_err(|e| format!("注册剪贴板快捷键失败: {e}"))?;
     }
 
+    if !cfg.recording_shortcut.trim().is_empty() {
+        let sc: Shortcut = cfg
+            .recording_shortcut
+            .parse()
+            .map_err(|e| format!("录屏快捷键格式无效 ({}): {e}", cfg.recording_shortcut))?;
+        let app_clone = app.clone();
+        gs.on_shortcut(sc, move |_app, _shortcut, event| {
+            if event.state == ShortcutState::Pressed {
+                toggle_screen_recording(app_clone.clone());
+            }
+        })
+        .map_err(|e| format!("注册录屏快捷键失败: {e}"))?;
+    }
+
     Ok(())
+}
+
+fn toggle_screen_recording(app: AppHandle) {
+    std::thread::spawn(move || {
+        let state = app.state::<ScreenRecorderState>();
+        let is_active = get_recording_status(&state).recording;
+        if is_active {
+            match stop_screen_recording(&app, &state) {
+                Ok(path) => {
+                    let _ = app.emit("recording-saved", path);
+                }
+                Err(err) => {
+                    show_main_window(&app);
+                    let _ = app.emit("recording-error", err);
+                }
+            }
+        } else if let Err(err) = start_screen_recording(&app, &state, None) {
+            show_main_window(&app);
+            let _ = app.emit("recording-error", err);
+        }
+    });
 }
 
 fn format_shortcut_for_menu(shortcut: &str) -> String {

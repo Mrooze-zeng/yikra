@@ -257,7 +257,9 @@ export default function SettingsTab({
             {(config.selectionShortcut !== DEFAULT_CONFIG.selectionShortcut ||
               config.screenshotShortcut !== DEFAULT_CONFIG.screenshotShortcut ||
               (config.clipboardShortcut || DEFAULT_CONFIG.clipboardShortcut) !==
-                DEFAULT_CONFIG.clipboardShortcut) && (
+                DEFAULT_CONFIG.clipboardShortcut ||
+              (config.recordingShortcut || DEFAULT_CONFIG.recordingShortcut) !==
+                DEFAULT_CONFIG.recordingShortcut) && (
               <button
                 type="button"
                 onClick={() =>
@@ -266,6 +268,7 @@ export default function SettingsTab({
                     selectionShortcut: DEFAULT_CONFIG.selectionShortcut,
                     screenshotShortcut: DEFAULT_CONFIG.screenshotShortcut,
                     clipboardShortcut: DEFAULT_CONFIG.clipboardShortcut,
+                    recordingShortcut: DEFAULT_CONFIG.recordingShortcut,
                   })
                 }
                 className="flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-600 transition hover:border-indigo-300 hover:text-indigo-600 dark:border-white/10 dark:bg-[#111113] dark:text-neutral-300 dark:hover:border-indigo-400/50 dark:hover:text-indigo-300"
@@ -276,7 +279,7 @@ export default function SettingsTab({
             )}
           </div>
           <p className="mb-4 text-xs text-slate-400">{t("shortcut_record_hint")}</p>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <ShortcutRecorder
               label={t("shortcut_selection")}
               value={config.selectionShortcut}
@@ -302,6 +305,15 @@ export default function SettingsTab({
               macOS={macOS}
               onChange={(next) =>
                 onChangeConfig({ ...config, clipboardShortcut: next })
+              }
+            />
+            <ShortcutRecorder
+              label={t("shortcut_screen_record")}
+              value={config.recordingShortcut ?? DEFAULT_CONFIG.recordingShortcut}
+              defaultValue={DEFAULT_CONFIG.recordingShortcut}
+              macOS={macOS}
+              onChange={(next) =>
+                onChangeConfig({ ...config, recordingShortcut: next })
               }
             />
           </div>

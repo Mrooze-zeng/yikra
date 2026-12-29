@@ -250,6 +250,17 @@ export default function MainWindow() {
 
   const [recording, setRecording] = useState(false);
   const [recordingSecs, setRecordingSecs] = useState(0);
+  const [recordingToast, setRecordingToast] = useState<{
+    kind: "error" | "success";
+    text: string;
+  } | null>(null);
+
+  const showRecordingToast = (kind: "error" | "success", text: string) => {
+    setRecordingToast({ kind, text });
+    window.setTimeout(() => {
+      setRecordingToast((cur) => (cur?.text === text ? null : cur));
+    }, 5000);
+  };
 
   useEffect(() => {
     invoke<{ recording: boolean; elapsedSecs: number }>("get_recording_status_cmd")
@@ -260,14 +271,28 @@ export default function MainWindow() {
       .catch(() => {});
 
     let unlistenRec: (() => void) | undefined;
+    let unlistenErr: (() => void) | undefined;
+    let unlistenSaved: (() => void) | undefined;
     listen<{ recording: boolean; elapsedSecs: number }>("recording-status-changed", (event) => {
       setRecording(Boolean(event.payload.recording));
       setRecordingSecs(event.payload.elapsedSecs || 0);
     }).then((fn) => {
       unlistenRec = fn;
     });
+    listen<string>("recording-error", (event) => {
+      showRecordingToast("error", event.payload);
+    }).then((fn) => {
+      unlistenErr = fn;
+    });
+    listen<string>("recording-saved", (event) => {
+      showRecordingToast("success", `录屏已保存并加入剪贴板视频历史：${event.payload}`);
+    }).then((fn) => {
+      unlistenSaved = fn;
+    });
     return () => {
       if (unlistenRec) unlistenRec();
+      if (unlistenErr) unlistenErr();
+      if (unlistenSaved) unlistenSaved();
     };
   }, []);
 
@@ -290,8 +315,7 @@ export default function MainWindow() {
     try {
       if (recording) {
         const savedPath = await invoke<string>("stop_recording_cmd");
-        setSavedNotice(`录屏已保存并加入剪贴板视频历史：${savedPath}`);
-        window.setTimeout(() => setSavedNotice(null), 4000);
+        showRecordingToast("success", `录屏已保存并加入剪贴板视频历史：${savedPath}`);
       } else {
         await invoke("start_recording_cmd", {
           x: null,
@@ -301,7 +325,7 @@ export default function MainWindow() {
         });
       }
     } catch (err) {
-      setTranslateError(String(err));
+      showRecordingToast("error", String(err));
     }
   };
 
@@ -416,11 +440,15 @@ export default function MainWindow() {
               )}
               {recording ? "停止录屏" : "屏幕录制"}
             </span>
-            {recording && (
+            {recording ? (
               <span className="flex items-center gap-1 rounded bg-black/20 px-1.5 py-0.5 font-mono text-[10px]">
                 <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-white" />
                 {formatRecDuration(recordingSecs)}
               </span>
+            ) : (
+              <kbd className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] text-slate-500 dark:bg-white/10 dark:text-neutral-400">
+                {formatShortcut(config.recordingShortcut || "Alt+R")}
+              </kbd>
             )}
           </button>
 
@@ -734,6 +762,18 @@ export default function MainWindow() {
         onDismiss={dismissUpdateModal}
         onInstall={handleInstallUpdate}
       />
+
+      {recordingToast && (
+        <div
+          className={`fixed bottom-5 right-5 z-50 max-w-md rounded-xl border px-4 py-2.5 text-xs shadow-lg ${
+            recordingToast.kind === "error"
+              ? "border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-500/40 dark:bg-rose-950/90 dark:text-rose-200"
+              : "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/40 dark:bg-emerald-950/90 dark:text-emerald-200"
+          }`}
+        >
+          {recordingToast.text}
+        </div>
+      )}
     </div>
   );
 }

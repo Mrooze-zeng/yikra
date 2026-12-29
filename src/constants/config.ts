@@ -4,6 +4,7 @@ export const DEFAULT_CONFIG: AppConfig = {
   selectionShortcut: "Alt+D",
   screenshotShortcut: "Alt+S",
   clipboardShortcut: "Alt+V",
+  recordingShortcut: "Alt+R",
   sourceLang: "auto",
   targetLang: "zh-CN",
   textEngine: "google",
