@@ -227,6 +227,13 @@ export default function ScreenshotOverlay() {
     pushHistory();
   }, [phase, screen, canvasKey, pushHistory]);
 
+  // 未开始框选且处于 select 阶段时，允许随鼠标跨屏自动切换截图屏幕
+  useEffect(() => {
+    invoke("set_screenshot_locked_cmd", {
+      locked: selecting || draggingMove || phase === "edit",
+    }).catch(() => {});
+  }, [selecting, draggingMove, phase]);
+
   // 自动聚焦文字输入框
   useEffect(() => {
     if (textInput && textInputRef.current) {

@@ -354,8 +354,28 @@ fn trigger_selection_silent(app: AppHandle) {
     });
 }
 
+fn xcap_cursor_for_bounds(
+    pos: PhysicalPosition<f64>,
+    bounds: Option<(f64, f64, f64, f64, f64)>,
+) -> (i32, i32) {
+    // macOS 下 xcap Monitor::x/y/width/height 为逻辑点坐标，Windows 下为物理像素坐标
+    #[cfg(target_os = "macos")]
+    {
+        let scale = bounds.map(|(_, _, _, _, s)| s).unwrap_or(1.0);
+        return ((pos.x / scale).round() as i32, (pos.y / scale).round() as i32);
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        let _ = bounds;
+        (pos.x.round() as i32, pos.y.round() as i32)
+    }
+}
+
 fn trigger_screenshot(app: AppHandle) {
     let state = app.state::<ScreenshotState>();
+    let epoch = state.session_epoch.fetch_add(1, Ordering::Relaxed) + 1;
+    state.locked.store(false, Ordering::Relaxed);
+
     // 先隐藏悬浮窗，避免遮挡截图
     if let Some(popup) = app.get_webview_window("popup") {
         let _ = popup.hide();
@@ -366,19 +386,7 @@ fn trigger_screenshot(app: AppHandle) {
         app.get_webview_window("screenshot")
             .and_then(|w| monitor_bounds_at_cursor(&app, &w, pos))
     });
-
-    // macOS 下 xcap Monitor::x/y/width/height 为逻辑点坐标，Windows 下为物理像素坐标
-    let xcap_cursor = cursor_pos.map(|pos| {
-        #[cfg(target_os = "macos")]
-        {
-            let scale = target_bounds.map(|(_, _, _, _, s)| s).unwrap_or(1.0);
-            ((pos.x / scale).round() as i32, (pos.y / scale).round() as i32)
-        }
-        #[cfg(not(target_os = "macos"))]
-        {
-            (pos.x.round() as i32, pos.y.round() as i32)
-        }
-    });
+    let xcap_cursor = cursor_pos.map(|pos| xcap_cursor_for_bounds(pos, target_bounds));
 
     match capture_screen_at_cursor(&state, xcap_cursor) {
         Ok(captured) => {
@@ -397,6 +405,64 @@ fn trigger_screenshot(app: AppHandle) {
                 let _ = win.show();
                 let _ = win.set_focus();
                 let _ = win.emit("screenshot-captured", captured);
+
+                // 未开始框选前，随鼠标跨屏自动切换并重截目标显示器
+                let initial_key = target_bounds.map(|(mx, my, mw, mh, _)| {
+                    (mx as i32, my as i32, mw as u32, mh as u32)
+                });
+                let app_follow = app.clone();
+                tauri::async_runtime::spawn(async move {
+                    let mut active_key = initial_key;
+                    loop {
+                        tokio::time::sleep(std::time::Duration::from_millis(90)).await;
+                        let st = app_follow.state::<ScreenshotState>();
+                        if st.session_epoch.load(Ordering::Relaxed) != epoch {
+                            break;
+                        }
+                        let Some(sw) = app_follow.get_webview_window("screenshot") else {
+                            break;
+                        };
+                        if !sw.is_visible().unwrap_or(false) {
+                            break;
+                        }
+                        if st.locked.load(Ordering::Relaxed) {
+                            continue;
+                        }
+                        let Ok(pos) = app_follow.cursor_position() else {
+                            continue;
+                        };
+                        let Some(bounds) = monitor_bounds_at_cursor(&app_follow, &sw, pos) else {
+                            continue;
+                        };
+                        let key = (bounds.0 as i32, bounds.1 as i32, bounds.2 as u32, bounds.3 as u32);
+                        if active_key == Some(key) {
+                            continue;
+                        }
+                        // 新屏幕此时无遮罩覆盖，先截图再切窗避免闪烁
+                        let next_cursor = Some(xcap_cursor_for_bounds(pos, Some(bounds)));
+                        let app_cap = app_follow.clone();
+                        let cap_res = tokio::task::spawn_blocking(move || {
+                            let s = app_cap.state::<ScreenshotState>();
+                            capture_screen_at_cursor(&s, next_cursor)
+                        })
+                        .await;
+                        let Ok(Ok(next_captured)) = cap_res else {
+                            continue;
+                        };
+                        let st_after = app_follow.state::<ScreenshotState>();
+                        if st_after.session_epoch.load(Ordering::Relaxed) != epoch
+                            || st_after.locked.load(Ordering::Relaxed)
+                            || !sw.is_visible().unwrap_or(false)
+                        {
+                            break;
+                        }
+                        let _ = sw.set_position(PhysicalPosition::new(key.0, key.1));
+                        let _ = sw.set_size(tauri::PhysicalSize::new(key.2, key.3));
+                        let _ = sw.set_focus();
+                        let _ = sw.emit("screenshot-captured", next_captured);
+                        active_key = Some(key);
+                    }
+                });
             }
         }
         Err(err) => {
@@ -655,7 +721,14 @@ fn start_screenshot_cmd(app: AppHandle) -> Result<(), String> {
 }
 
 #[tauri::command]
+fn set_screenshot_locked_cmd(state: State<'_, ScreenshotState>, locked: bool) {
+    state.locked.store(locked, Ordering::Relaxed);
+}
+
+#[tauri::command]
 fn cancel_screenshot_cmd(app: AppHandle, state: State<'_, ScreenshotState>) {
+    state.locked.store(false, Ordering::Relaxed);
+    state.session_epoch.fetch_add(1, Ordering::Relaxed);
     clear_capture(&state);
     if let Some(win) = app.get_webview_window("screenshot") {
         let _ = win.hide();
@@ -1165,6 +1238,7 @@ pub fn run() {
             suspend_shortcuts_cmd,
             resume_shortcuts_cmd,
             start_screenshot_cmd,
+            set_screenshot_locked_cmd,
             cancel_screenshot_cmd,
             submit_screenshot_region,
             submit_screenshot_image_cmd,

@@ -2,6 +2,7 @@ use base64::engine::general_purpose::STANDARD;
 use base64::Engine;
 use image::{DynamicImage, ImageFormat, RgbaImage};
 use std::io::Cursor;
+use std::sync::atomic::{AtomicBool, AtomicU64};
 use std::sync::Mutex;
 use xcap::Monitor;
 
@@ -34,12 +35,18 @@ mod mac_screen_capture {
 /// 缓存最近一次截取的全屏图像与尺寸，供框选窗口渲染与裁剪。
 pub struct ScreenshotState {
     pub image: Mutex<Option<RgbaImage>>,
+    /// 用户开始框选或进入编辑态后锁定当前显示器，避免拖动到屏幕边缘时误切屏
+    pub locked: AtomicBool,
+    /// 会话世代计数，确保每次新截图自动退出旧的跨屏跟随任务
+    pub session_epoch: AtomicU64,
 }
 
 impl Default for ScreenshotState {
     fn default() -> Self {
         Self {
             image: Mutex::new(None),
+            locked: AtomicBool::new(false),
+            session_epoch: AtomicU64::new(0),
         }
     }
 }
