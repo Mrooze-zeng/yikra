@@ -482,7 +482,7 @@ fn record_image(app: &AppHandle, img: ImageData<'_>) -> bool {
     trim_and_save_history(app, &mut items)
 }
 
-fn record_video_path(app: &AppHandle, path: &Path) -> bool {
+pub fn record_video_path(app: &AppHandle, path: &Path) -> bool {
     let path_str = path.to_string_lossy().to_string();
     let file_name = path
         .file_name()

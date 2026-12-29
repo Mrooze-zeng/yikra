@@ -3,6 +3,7 @@ mod config;
 mod history;
 mod mouse_watch;
 mod offline_ocr;
+mod screen_recorder;
 mod screenshot;
 mod selection;
 mod translator;
@@ -15,6 +16,10 @@ use clipboard_history::{
 use config::{load_config, save_config, AppConfig};
 use history::{append_history, clear_history, delete_history_item, load_history, HistoryItem};
 use mouse_watch::{start_mouse_watcher, MouseWatchState};
+use screen_recorder::{
+    get_status as get_recording_status, start_recording as start_screen_recording,
+    stop_recording as stop_screen_recording, RecordingStatus, ScreenRecorderState,
+};
 use screenshot::{
     capture_screen_at_cursor, clear_capture, copy_base64_png_to_clipboard, crop_captured_base64,
     save_base64_png_to_dir, ScreenshotState,
@@ -1223,6 +1228,32 @@ fn open_external_url_cmd(url: String) -> Result<(), String> {
 }
 
 #[tauri::command]
+fn get_recording_status_cmd(state: State<'_, ScreenRecorderState>) -> RecordingStatus {
+    get_recording_status(&state)
+}
+
+#[tauri::command]
+fn start_recording_cmd(
+    app: AppHandle,
+    state: State<'_, ScreenRecorderState>,
+    x: Option<i32>,
+    y: Option<i32>,
+    width: Option<u32>,
+    height: Option<u32>,
+) -> Result<RecordingStatus, String> {
+    let region = match (x, y, width, height) {
+        (Some(x), Some(y), Some(w), Some(h)) if w >= 16 && h >= 16 => Some((x, y, w, h)),
+        _ => None,
+    };
+    start_screen_recording(&app, &state, region)
+}
+
+#[tauri::command]
+fn stop_recording_cmd(app: AppHandle, state: State<'_, ScreenRecorderState>) -> Result<String, String> {
+    stop_screen_recording(&app, &state)
+}
+
+#[tauri::command]
 fn trigger_selection_from_ui(app: AppHandle) {
     trigger_selection_translate(app);
 }
@@ -1244,6 +1275,7 @@ pub fn run() {
         .manage(SelectionState::default())
         .manage(MouseWatchState::default())
         .manage(ClipboardWatchState::default())
+        .manage(ScreenRecorderState::default())
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .plugin(tauri_plugin_clipboard_manager::init())
         .plugin(tauri_plugin_autostart::init(
@@ -1438,6 +1470,9 @@ pub fn run() {
             open_macos_permission_settings_cmd,
             open_external_url_cmd,
             trigger_selection_from_ui,
+            get_recording_status_cmd,
+            start_recording_cmd,
+            stop_recording_cmd,
         ])
         .build(tauri::generate_context!())
         .expect("启动 Tauri 应用失败")

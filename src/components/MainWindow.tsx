@@ -9,12 +9,14 @@ import {
   Check,
   ClipboardList,
   Copy,
+  Film,
   History,
   Info,
   Languages,
   Loader2,
   MousePointerClick,
   Settings,
+  Square,
   Volume2,
 } from "lucide-react";
 import { AppConfig, ClipboardHistoryItem, HistoryItem, OcrLanguage, TranslationResult } from "../types";
@@ -246,6 +248,63 @@ export default function MainWindow() {
     }
   };
 
+  const [recording, setRecording] = useState(false);
+  const [recordingSecs, setRecordingSecs] = useState(0);
+
+  useEffect(() => {
+    invoke<{ recording: boolean; elapsedSecs: number }>("get_recording_status_cmd")
+      .then((st) => {
+        setRecording(Boolean(st.recording));
+        setRecordingSecs(st.elapsedSecs || 0);
+      })
+      .catch(() => {});
+
+    let unlistenRec: (() => void) | undefined;
+    listen<{ recording: boolean; elapsedSecs: number }>("recording-status-changed", (event) => {
+      setRecording(Boolean(event.payload.recording));
+      setRecordingSecs(event.payload.elapsedSecs || 0);
+    }).then((fn) => {
+      unlistenRec = fn;
+    });
+    return () => {
+      if (unlistenRec) unlistenRec();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!recording) return;
+    const timer = window.setInterval(() => {
+      setRecordingSecs((s) => s + 1);
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [recording]);
+
+  const formatRecDuration = (secs: number) => {
+    const m = Math.floor(secs / 60);
+    const s = secs % 60;
+    return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+  };
+
+  const handleToggleRecording = async () => {
+    setTranslateError(null);
+    try {
+      if (recording) {
+        const savedPath = await invoke<string>("stop_recording_cmd");
+        setSavedNotice(`录屏已保存并加入剪贴板视频历史：${savedPath}`);
+        window.setTimeout(() => setSavedNotice(null), 4000);
+      } else {
+        await invoke("start_recording_cmd", {
+          x: null,
+          y: null,
+          width: null,
+          height: null,
+        });
+      }
+    } catch (err) {
+      setTranslateError(String(err));
+    }
+  };
+
   const handleStartScreenshot = async () => {
     try {
       await invoke("start_screenshot_cmd");
@@ -339,6 +398,30 @@ export default function MainWindow() {
             <kbd className="rounded bg-white/20 px-1.5 py-0.5 text-[10px]">
               {formatShortcut(config.screenshotShortcut)}
             </kbd>
+          </button>
+
+          <button
+            onClick={handleToggleRecording}
+            className={`flex w-full items-center justify-between rounded-xl border px-3 py-2 text-xs font-medium transition ${
+              recording
+                ? "border-rose-300 bg-rose-500 text-white shadow-sm hover:bg-rose-600 dark:border-rose-500/60"
+                : "border-slate-200 bg-white text-slate-700 hover:bg-slate-100 dark:border-white/10 dark:bg-[#18181b] dark:text-neutral-200 dark:hover:bg-white/10"
+            }`}
+          >
+            <span className="flex items-center gap-1.5">
+              {recording ? (
+                <Square className="h-3 w-3 fill-current" />
+              ) : (
+                <Film className="h-3.5 w-3.5" />
+              )}
+              {recording ? "停止录屏" : "屏幕录制"}
+            </span>
+            {recording && (
+              <span className="flex items-center gap-1 rounded bg-black/20 px-1.5 py-0.5 font-mono text-[10px]">
+                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-white" />
+                {formatRecDuration(recordingSecs)}
+              </span>
+            )}
           </button>
 
           <button
