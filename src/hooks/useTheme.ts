@@ -84,17 +84,10 @@ export function useThemeSync() {
         }
       }
     };
-    const handleVisibility = () => {
-      if (document.visibilityState === "visible") {
-        applyTheme(currentMode);
-      }
-    };
-    document.addEventListener("visibilitychange", handleVisibility);
     window.addEventListener("storage", handleStorage);
 
     return () => {
       media.removeEventListener("change", handleMediaChange);
-      document.removeEventListener("visibilitychange", handleVisibility);
       window.removeEventListener("storage", handleStorage);
       if (unlisten) unlisten();
     };

@@ -111,6 +111,35 @@ fn show_popup_near_cursor(app: &AppHandle) {
     }
 }
 
+fn is_effective_dark(app: &AppHandle, theme_mode: &str) -> bool {
+    match theme_mode {
+        "dark" => true,
+        "light" => false,
+        _ => app
+            .get_webview_window("main")
+            .and_then(|w| w.theme().ok())
+            .map(|t| matches!(t, tauri::Theme::Dark))
+            .unwrap_or(false),
+    }
+}
+
+fn theme_inject_js(is_dark: bool) -> &'static str {
+    if is_dark {
+        "document.documentElement.classList.add('dark');document.documentElement.style.colorScheme='dark';"
+    } else {
+        "document.documentElement.classList.remove('dark');document.documentElement.style.colorScheme='light';"
+    }
+}
+
+fn sync_aux_windows_theme(app: &AppHandle, theme_mode: &str) {
+    let js = theme_inject_js(is_effective_dark(app, theme_mode));
+    for label in ["screenshot", "popup", "toolbar", "clipboard_popup"] {
+        if let Some(w) = app.get_webview_window(label) {
+            let _ = w.eval(js);
+        }
+    }
+}
+
 fn show_toolbar_near_cursor(app: &AppHandle) {
     if let Some(toolbar) = app.get_webview_window("toolbar") {
         // 优先定位到选中文本的锚点（拖拽取选区顶部中点，双击取词语位置），而非异步结束后的鼠标停留处
@@ -150,14 +179,9 @@ fn show_toolbar_near_cursor(app: &AppHandle) {
             let _ = toolbar.set_position(PhysicalPosition::new(x as i32, y as i32));
             mouse_watch::capture_toolbar_anchor(x as i32, y as i32);
         }
-        // 在显示前同步注入当前主题 class，防止隐藏态 WebView2 首帧先画白色再切黑色
-        let theme_mode = load_config(app).theme;
-        let js = match theme_mode.as_str() {
-            "dark" => "document.documentElement.classList.add('dark');".to_string(),
-            "light" => "document.documentElement.classList.remove('dark');".to_string(),
-            _ => "document.documentElement.classList.toggle('dark', window.matchMedia('(prefers-color-scheme: dark)').matches);".to_string(),
-        };
-        let _ = toolbar.eval(&js);
+        // 在显示前由 Rust 端直接解析真实系统/配置主题（不依赖隐藏态 WebView2 不可靠的 prefers-color-scheme）
+        let js = theme_inject_js(is_effective_dark(app, &load_config(app).theme));
+        let _ = toolbar.eval(js);
         // 不调用 set_focus()，避免抢走浏览器/编辑器输入框的焦点导致无法打字、删除或粘贴
         let _ = toolbar.set_background_color(Some(tauri::window::Color(0, 0, 0, 0)));
         let _ = toolbar.set_always_on_top(true);
@@ -629,6 +653,7 @@ fn update_config(
     }
 
     save_config(&app, &config)?;
+    sync_aux_windows_theme(&app, &config.theme);
     let _ = app.emit("config-updated", config.clone());
     Ok(config)
 }
@@ -1224,9 +1249,11 @@ pub fn run() {
             let _ = tray_builder.build(app)?;
 
             // 启动时确保辅助窗口全部隐藏且原生背景透明（避免 Windows WebView2 首帧白底闪烁）
+            let init_js = theme_inject_js(is_effective_dark(&handle, &cfg.theme));
             for label in ["screenshot", "popup", "toolbar", "clipboard_popup"] {
                 if let Some(w) = app.get_webview_window(label) {
                     let _ = w.set_background_color(Some(tauri::window::Color(0, 0, 0, 0)));
+                    let _ = w.eval(init_js);
                     let _ = w.hide();
                 }
             }
