@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
+import { getCurrentWindow } from "@tauri-apps/api/window";
 import { Square } from "lucide-react";
 
 export default function RecordingBar() {
@@ -18,8 +19,10 @@ export default function RecordingBar() {
     listen<{ recording: boolean; elapsedSecs: number }>("recording-status-changed", (event) => {
       if (event.payload.recording) {
         setSecs(event.payload.elapsedSecs || 0);
-        setStopping(false);
+      } else {
+        getCurrentWindow().hide().catch(() => {});
       }
+      setStopping(false);
     }).then((fn) => {
       unlisten = fn;
     });
@@ -45,7 +48,8 @@ export default function RecordingBar() {
     setStopping(true);
     try {
       await invoke<string>("stop_recording_cmd");
-    } catch {
+      await getCurrentWindow().hide().catch(() => {});
+    } finally {
       setStopping(false);
     }
   };

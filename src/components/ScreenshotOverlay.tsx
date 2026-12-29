@@ -570,10 +570,9 @@ export default function ScreenshotOverlay() {
         height: Math.max(16, Math.round(activeRect.h * scale)),
       };
     }
-    resetAll();
     try {
-      await invoke("cancel_screenshot_cmd");
       await invoke("start_recording_cmd", params);
+      resetAll();
     } catch (err) {
       showTempNotice(`启动录屏失败：${err}`);
     }

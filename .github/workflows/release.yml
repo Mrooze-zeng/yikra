@@ -245,16 +245,41 @@ jobs:
               }
             }
 
+            // 自动从 docs/changelog.html 的 CURATED_NOTES 提取当前版本更新内容，写入 latest.json.notes
+            let releaseNotes = "";
+            try {
+              const changelogHtml = fs.readFileSync("docs/changelog.html", "utf8");
+              const m = changelogHtml.match(/const\s+CURATED_NOTES\s*=\s*(\{[\s\S]*?\n\s*\});/);
+              if (m) {
+                const curated = Function(`"use strict"; return (${m[1]});`)();
+                const items = curated[tag];
+                if (Array.isArray(items) && items.length > 0) {
+                  releaseNotes = items.map((s) => `• ${s}`).join("\n");
+                }
+              }
+            } catch (e) {
+              console.warn("Failed to parse docs/changelog.html CURATED_NOTES:", e.message);
+            }
+            if (!releaseNotes) {
+              releaseNotes = `Light Translator v${version} (Windows: ${process.env.WIN_STATUS}, macOS: ${process.env.MAC_STATUS})`;
+            }
+
             const manifest = {
               version,
-              notes: `Light Translator v${version} (Windows: ${process.env.WIN_STATUS}, macOS: ${process.env.MAC_STATUS})`,
+              notes: releaseNotes,
               pub_date: new Date().toISOString(),
               platforms,
             };
             fs.writeFileSync("latest.json", JSON.stringify(manifest, null, 2), "utf8");
+            fs.writeFileSync("release-notes.txt", releaseNotes, "utf8");
             console.log("Generated latest.json platforms:", Object.keys(platforms));
+            console.log("Release notes:\n" + releaseNotes);
           '
 
           gh release upload "$TAG" latest.json --clobber
-          gh release edit "$TAG" --draft=false --latest
+          if [ -s release-notes.txt ]; then
+            gh release edit "$TAG" --notes-file release-notes.txt --draft=false --latest
+          else
+            gh release edit "$TAG" --draft=false --latest
+          fi
           echo "Published ${TAG} successfully (Windows: ${WIN_STATUS}, macOS: ${MAC_STATUS})."

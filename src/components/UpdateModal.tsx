@@ -1,8 +1,27 @@
-import { Download, Loader2, X } from "lucide-react";
+import { Download, ExternalLink, Loader2, X } from "lucide-react";
+import { invoke } from "@tauri-apps/api/core";
 import { Update } from "@tauri-apps/plugin-updater";
 import BrandLogo from "./BrandLogo";
 import { UpdateStatus } from "../hooks/useUpdater";
 import { useI18n } from "../i18n";
+
+const CHANGELOG_URL = "https://mrooze-zeng.github.io/yikra/changelog.html";
+
+function parseReleaseNotes(raw?: string | null): string[] {
+  if (!raw) return [];
+  const trimmed = raw.trim();
+  if (
+    !trimmed ||
+    /^Light Translator v[\d.]+\s*\(Windows:/i.test(trimmed) ||
+    /^Windows\s*&\s*macOS/i.test(trimmed)
+  ) {
+    return [];
+  }
+  return trimmed
+    .split(/\r?\n/)
+    .map((line) => line.replace(/^\s*(?:[-*+•·]|\d+[.)])\s*/, "").trim())
+    .filter(Boolean);
+}
 
 interface UpdateModalProps {
   open: boolean;
@@ -29,6 +48,11 @@ export default function UpdateModal({
   if (!open || !update) return null;
 
   const isDownloading = status === "downloading";
+  const noteItems = parseReleaseNotes(update.body);
+
+  const handleOpenChangelog = () => {
+    invoke("open_external_url_cmd", { url: CHANGELOG_URL }).catch(() => {});
+  };
 
   return (
     <div
@@ -64,8 +88,33 @@ export default function UpdateModal({
           </div>
         </div>
 
-        <div className="mt-4 max-h-40 overflow-y-auto rounded-xl border border-slate-200/70 bg-slate-50 p-3 text-xs leading-relaxed text-slate-600 whitespace-pre-wrap dark:border-white/10 dark:bg-[#111113] dark:text-neutral-300">
-          {update.body?.trim() || t("update_default_body")}
+        <div className="mt-4 rounded-xl border border-slate-200/70 bg-slate-50 p-3.5 dark:border-white/10 dark:bg-[#111113]">
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <span className="text-[11px] font-semibold tracking-wide text-slate-500 dark:text-neutral-400">
+              v{update.version} 更新内容
+            </span>
+            <button
+              type="button"
+              onClick={handleOpenChangelog}
+              className="flex items-center gap-1 text-[11px] font-medium text-indigo-600 transition hover:text-indigo-500 dark:text-indigo-400 dark:hover:text-indigo-300"
+            >
+              完整更新日志
+              <ExternalLink className="h-3 w-3" />
+            </button>
+          </div>
+          <div className="max-h-40 overflow-y-auto text-xs leading-relaxed text-slate-700 dark:text-neutral-300">
+            {noteItems.length > 0 ? (
+              <ul className="list-disc space-y-1.5 pl-4">
+                {noteItems.map((item, idx) => (
+                  <li key={idx}>{item}</li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-slate-500 dark:text-neutral-400">
+                {t("update_default_body")}
+              </p>
+            )}
+          </div>
         </div>
 
         {isDownloading && (

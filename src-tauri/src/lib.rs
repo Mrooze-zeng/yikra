@@ -691,27 +691,81 @@ fn register_shortcuts(app: &AppHandle, cfg: &AppConfig) -> Result<(), String> {
     Ok(())
 }
 
+#[cfg(target_os = "windows")]
+fn show_window_topmost_noactivate_at(win: &tauri::WebviewWindow, x: i32, y: i32, w: i32, h: i32) {
+    use windows_sys::Win32::UI::WindowsAndMessaging::{
+        SetWindowPos, HWND_TOPMOST, SWP_NOACTIVATE, SWP_SHOWWINDOW,
+    };
+    if let Ok(hwnd) = win.hwnd() {
+        unsafe {
+            SetWindowPos(
+                hwnd.0 as *mut core::ffi::c_void,
+                HWND_TOPMOST,
+                x,
+                y,
+                w,
+                h,
+                SWP_NOACTIVATE | SWP_SHOWWINDOW,
+            );
+        }
+    }
+}
+
 fn show_recording_bar(app: &AppHandle) {
     let Some(win) = app.get_webview_window("recording_bar") else {
         return;
     };
     let _ = win.set_decorations(false);
     let _ = win.set_always_on_top(true);
-    let _ = win.set_size(tauri::LogicalSize::new(220.0, 52.0));
-    if let Ok(Some(monitor)) = app.primary_monitor() {
+    let (x, y, w, h) = if let Ok(Some(monitor)) = app.primary_monitor() {
         let scale = monitor.scale_factor();
         let pos = monitor.position();
         let bar_w = (220.0 * scale).round() as i32;
+        let bar_h = (52.0 * scale).round() as i32;
         let x = pos.x + ((monitor.size().width as i32 - bar_w) / 2).max(0);
         let y = pos.y + (20.0 * scale).round() as i32;
+        (x, y, bar_w, bar_h)
+    } else {
+        (400, 20, 220, 52)
+    };
+    #[cfg(target_os = "windows")]
+    show_window_topmost_noactivate_at(&win, x, y, w, h);
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = win.set_size(tauri::PhysicalSize::new(w as u32, h as u32));
         let _ = win.set_position(PhysicalPosition::new(x, y));
+        let _ = win.show();
+        let _ = win.set_always_on_top(true);
     }
-    let _ = win.show();
-    let _ = win.set_always_on_top(true);
+}
+
+#[cfg(target_os = "windows")]
+fn hide_window_win32(win: &tauri::WebviewWindow) {
+    use windows_sys::Win32::UI::WindowsAndMessaging::{
+        SetWindowPos, ShowWindow, HWND_NOTOPMOST, SWP_HIDEWINDOW, SWP_NOACTIVATE, SWP_NOMOVE,
+        SWP_NOSIZE, SW_HIDE,
+    };
+    if let Ok(hwnd) = win.hwnd() {
+        let h = hwnd.0 as *mut core::ffi::c_void;
+        unsafe {
+            SetWindowPos(
+                h,
+                HWND_NOTOPMOST,
+                0,
+                0,
+                0,
+                0,
+                SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_HIDEWINDOW,
+            );
+            ShowWindow(h, SW_HIDE);
+        }
+    }
 }
 
 fn hide_recording_bar(app: &AppHandle) {
     if let Some(win) = app.get_webview_window("recording_bar") {
+        #[cfg(target_os = "windows")]
+        hide_window_win32(&win);
         let _ = win.hide();
     }
 }
@@ -725,20 +779,28 @@ fn show_recording_frame(app: &AppHandle, region: Option<(i32, i32, u32, u32)>) {
         return;
     };
     const PAD: i32 = 2;
+    let fx = x - PAD;
+    let fy = y - PAD;
+    let fw = w.saturating_add((PAD * 2) as u32);
+    let fh = h.saturating_add((PAD * 2) as u32);
     let _ = win.set_decorations(false);
     let _ = win.set_always_on_top(true);
     let _ = win.set_ignore_cursor_events(true);
-    let _ = win.set_position(PhysicalPosition::new(x - PAD, y - PAD));
-    let _ = win.set_size(tauri::PhysicalSize::new(
-        w.saturating_add((PAD * 2) as u32),
-        h.saturating_add((PAD * 2) as u32),
-    ));
-    let _ = win.show();
-    let _ = win.set_always_on_top(true);
+    #[cfg(target_os = "windows")]
+    show_window_topmost_noactivate_at(&win, fx, fy, fw as i32, fh as i32);
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = win.set_position(PhysicalPosition::new(fx, fy));
+        let _ = win.set_size(tauri::PhysicalSize::new(fw, fh));
+        let _ = win.show();
+        let _ = win.set_always_on_top(true);
+    }
 }
 
 fn hide_recording_frame(app: &AppHandle) {
     if let Some(win) = app.get_webview_window("recording_frame") {
+        #[cfg(target_os = "windows")]
+        hide_window_win32(&win);
         let _ = win.hide();
     }
 }
@@ -1394,17 +1456,45 @@ fn start_recording_cmd(
         (Some(x), Some(y), Some(w), Some(h)) if w >= 16 && h >= 16 => Some((x, y, w, h)),
         _ => None,
     };
-    let status = start_screen_recording(&app, &state, region)?;
+    // 先原子显示录屏虚线框与控制条（NOACTIVATE），再隐藏截图遮罩，消除闪烁与跳动
     show_recording_frame(&app, region);
     show_recording_bar(&app);
+    let ss_state = app.state::<ScreenshotState>();
+    ss_state.session_epoch.fetch_add(1, Ordering::Relaxed);
+    ss_state.locked.store(false, Ordering::Relaxed);
+    if let Some(sw) = app.get_webview_window("screenshot") {
+        let _ = sw.hide();
+    }
+    let status = start_screen_recording(&app, &state, region).inspect_err(|_| {
+        hide_recording_bar(&app);
+        hide_recording_frame(&app);
+    })?;
     Ok(status)
 }
 
 #[tauri::command]
-fn stop_recording_cmd(app: AppHandle, state: State<'_, ScreenRecorderState>) -> Result<String, String> {
-    hide_recording_bar(&app);
-    hide_recording_frame(&app);
-    stop_screen_recording(&app, &state)
+async fn stop_recording_cmd(app: AppHandle) -> Result<String, String> {
+    let app_hide = app.clone();
+    let _ = app.run_on_main_thread(move || {
+        hide_recording_bar(&app_hide);
+        hide_recording_frame(&app_hide);
+    });
+    let app_clone = app.clone();
+    let res = tokio::task::spawn_blocking(move || {
+        let st = app_clone.state::<ScreenRecorderState>();
+        stop_screen_recording(&app_clone, &st)
+    })
+    .await
+    .map_err(|e| format!("停止录屏任务失败: {e}"))?;
+    let app_hide2 = app.clone();
+    let _ = app.run_on_main_thread(move || {
+        hide_recording_bar(&app_hide2);
+        hide_recording_frame(&app_hide2);
+    });
+    if let Ok(ref path) = res {
+        let _ = app.emit("recording-saved", path.clone());
+    }
+    res
 }
 
 #[tauri::command]

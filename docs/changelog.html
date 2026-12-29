@@ -76,7 +76,23 @@
       <section id="cl-list" class="cl-list" aria-label="版本更新记录">
         <article class="cl-card">
           <div class="cl-head">
-            <div class="cl-ver">v0.2.58 <span class="cl-tag-latest">Latest</span></div>
+            <div class="cl-ver">v0.2.59 <span class="cl-tag-latest">Latest</span></div>
+            <span class="cl-date">2026-12-30</span>
+          </div>
+          <ul class="cl-body">
+            <li>版本更新弹窗直接展示当前版本的<strong>具体更新内容</strong>（与官网更新日志同源），并附带「完整更新日志 →」快捷入口。</li>
+            <li>CI 发布流水线自动提取 <code>docs/changelog.html</code> 的版本说明写入 <code>latest.json</code> 与 GitHub Release 正文。</li>
+            <li>优化录屏启动过渡：移除多余清空与 IPC 往返，Windows 改用单次 <code>SetWindowPos(NOACTIVATE)</code> 原子定位虚线框与悬浮控制条，消除弹跳闪烁。</li>
+            <li>修复停止录屏时悬浮控制条与虚线框残留问题：<code>stop_recording_cmd</code> 改为异步后台保存，停止前后在主线程执行 Win32 强制隐藏并重置按钮状态。</li>
+          </ul>
+          <div class="cl-links">
+            <a class="cl-link" href="https://github.com/Mrooze-zeng/yikra/releases/tag/v0.2.59" target="_blank" rel="noopener">查看 Release</a>
+          </div>
+        </article>
+
+        <article class="cl-card">
+          <div class="cl-head">
+            <div class="cl-ver">v0.2.58</div>
             <span class="cl-date">2026-12-29</span>
           </div>
           <ul class="cl-body">
@@ -199,6 +215,12 @@
         const MIRROR = "https://gh-proxy.com/";
 
         const CURATED_NOTES = {
+          "v0.2.59": [
+            "版本更新弹窗直接展示当前版本的具体更新内容（与官网更新日志同源），并附带「完整更新日志 →」快捷入口。",
+            "CI 发布流水线自动提取 docs/changelog.html 的版本说明写入 latest.json 与 GitHub Release 正文。",
+            "优化录屏启动过渡：移除多余清空与 IPC 往返，Windows 改用单次 SetWindowPos(NOACTIVATE) 原子定位虚线框与悬浮控制条，消除弹跳闪烁。",
+            "修复停止录屏时悬浮控制条与虚线框残留问题：stop_recording_cmd 改为异步后台保存，停止前后在主线程执行 Win32 强制隐藏并重置按钮状态。",
+          ],
           "v0.2.58": [
             "录屏体验全面对齐截图：支持跨屏暗色框选遮罩与录屏专用工具栏（尺寸 · 开始录屏 · 全屏录制 · 重选 · 取消），截图工具栏同步新增录屏按钮。",
             "录制期间保留持久红色虚线选区边框（外扩 2px 不进视频画面、鼠标完全穿透）与顶部置顶可拖拽控制条（修复权限与预声明）。",
