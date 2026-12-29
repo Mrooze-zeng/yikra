@@ -134,7 +134,7 @@ export default function SettingsTab({
                       } catch {
                         // noop
                       }
-                      applyTheme(opt.id);
+                      applyTheme(opt.id, true);
                       invoke("set_theme_cmd", { theme: opt.id }).catch(() => {});
                     }}
                     className={`flex items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-medium transition ${

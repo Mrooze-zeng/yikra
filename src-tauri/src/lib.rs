@@ -223,9 +223,8 @@ fn show_toolbar_near_cursor(app: &AppHandle) {
             let _ = toolbar.set_position(PhysicalPosition::new(x as i32, y as i32));
             mouse_watch::capture_toolbar_anchor(x as i32, y as i32);
         }
-        // 先让前端在隐藏状态下按真实主题完成绘制，再由前端回调 reveal_toolbar_cmd 显示，彻底杜绝先白后黑
+        // 先让前端在隐藏状态下按真实主题完成绘制，再由前端回调 reveal_toolbar_cmd 显示，彻底杜绝闪烁与黑白交替
         let is_dark = is_effective_dark(app, &load_config(app).theme);
-        let _ = toolbar.eval(theme_inject_js(is_dark));
         let _ = toolbar.emit("toolbar-prepare", is_dark);
     }
 }
@@ -670,7 +669,15 @@ fn set_theme_cmd(app: AppHandle, theme: String) -> Result<AppConfig, String> {
         _ => "system".to_string(),
     };
     save_config(&app, &cfg)?;
+    let effective = is_effective_dark(&app, &cfg.theme);
+    if cfg.theme == "dark" || cfg.theme == "light" {
+        EFFECTIVE_DARK.store(effective, Ordering::Relaxed);
+        EFFECTIVE_DARK_SET.store(true, Ordering::Relaxed);
+    }
     sync_aux_windows_theme(&app, &cfg.theme);
+    if let Some(toolbar) = app.get_webview_window("toolbar") {
+        let _ = toolbar.emit("toolbar-theme-sync", effective);
+    }
     let _ = app.emit("config-updated", cfg.clone());
     Ok(cfg)
 }
