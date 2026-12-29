@@ -135,6 +135,8 @@ fn is_effective_dark(app: &AppHandle, theme_mode: &str) -> bool {
 fn set_effective_dark_cmd(app: AppHandle, is_dark: bool) {
     EFFECTIVE_DARK.store(is_dark, Ordering::Relaxed);
     EFFECTIVE_DARK_SET.store(true, Ordering::Relaxed);
+    let theme_mode = load_config(&app).theme;
+    sync_main_window_native_theme(&app, is_dark, &theme_mode);
     if let Some(toolbar) = app.get_webview_window("toolbar") {
         let _ = toolbar.emit("toolbar-theme-sync", is_dark);
     }
@@ -148,8 +150,25 @@ fn theme_inject_js(is_dark: bool) -> &'static str {
     }
 }
 
+fn sync_main_window_native_theme(app: &AppHandle, is_dark: bool, theme_mode: &str) {
+    if let Some(main_win) = app.get_webview_window("main") {
+        let native_theme = match theme_mode {
+            "dark" => Some(tauri::Theme::Dark),
+            "light" => Some(tauri::Theme::Light),
+            _ => Some(if is_dark {
+                tauri::Theme::Dark
+            } else {
+                tauri::Theme::Light
+            }),
+        };
+        let _ = main_win.set_theme(native_theme);
+    }
+}
+
 fn sync_aux_windows_theme(app: &AppHandle, theme_mode: &str) {
-    let js = theme_inject_js(is_effective_dark(app, theme_mode));
+    let is_dark = is_effective_dark(app, theme_mode);
+    sync_main_window_native_theme(app, is_dark, theme_mode);
+    let js = theme_inject_js(is_dark);
     for label in ["screenshot", "popup", "toolbar", "clipboard_popup"] {
         if let Some(w) = app.get_webview_window(label) {
             let _ = w.eval(js);
