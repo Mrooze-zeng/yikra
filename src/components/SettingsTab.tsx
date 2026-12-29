@@ -316,7 +316,7 @@ export default function SettingsTab({
               </div>
             </div>
             <select
-              value={String(config.clipboardTtlMinutes ?? 0)}
+              value={String(config.clipboardTtlMinutes ?? 10080)}
               onChange={(e) =>
                 onChangeConfig({
                   ...config,

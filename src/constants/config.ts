@@ -21,7 +21,7 @@ export const DEFAULT_CONFIG: AppConfig = {
   ocrLang: "auto",
   uiLang: "auto",
   enableClipboardHistory: true,
-  clipboardTtlMinutes: 0,
+  clipboardTtlMinutes: 10080,
 };
 
 export const OCR_PRESETS = [

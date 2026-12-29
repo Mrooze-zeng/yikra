@@ -34,7 +34,7 @@ impl Default for ClipboardWatchState {
     fn default() -> Self {
         Self {
             enabled: Arc::new(AtomicBool::new(true)),
-            ttl_minutes: Arc::new(AtomicU64::new(0)),
+            ttl_minutes: Arc::new(AtomicU64::new(10080)),
         }
     }
 }
