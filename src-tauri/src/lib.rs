@@ -151,9 +151,25 @@ fn show_toolbar_near_cursor(app: &AppHandle) {
             mouse_watch::capture_toolbar_anchor(x as i32, y as i32);
         }
         // 不调用 set_focus()，避免抢走浏览器/编辑器输入框的焦点导致无法打字、删除或粘贴
-        #[cfg(target_os = "macos")]
         let _ = toolbar.set_always_on_top(true);
         let _ = toolbar.show();
+        #[cfg(target_os = "windows")]
+        if let Ok(hwnd) = toolbar.hwnd() {
+            use windows_sys::Win32::UI::WindowsAndMessaging::{
+                SetWindowPos, HWND_TOPMOST, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_SHOWWINDOW,
+            };
+            unsafe {
+                SetWindowPos(
+                    hwnd.0 as *mut core::ffi::c_void,
+                    HWND_TOPMOST,
+                    0,
+                    0,
+                    0,
+                    0,
+                    SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW,
+                );
+            }
+        }
     }
 }
 

@@ -210,7 +210,7 @@ fn is_in_editable_input(pt: windows_sys::Win32::Foundation::POINT) -> bool {
     use windows_sys::Win32::Foundation::RECT;
     use windows_sys::Win32::UI::WindowsAndMessaging::{
         GetForegroundWindow, GetGUIThreadInfo, GetWindowThreadProcessId, WindowFromPoint,
-        GUITHREADINFO, GUI_CARETBLINKING,
+        GUITHREADINFO,
     };
 
     let fg_hwnd = unsafe { GetForegroundWindow() };
@@ -242,12 +242,18 @@ fn is_in_editable_input(pt: windows_sys::Win32::Foundation::POINT) -> bool {
             if !gti.hwndMoveSize.is_null() {
                 return true;
             }
-            // 1. 存在闪烁文本插入符（Caret），说明正在可编辑输入框内
-            if !gti.hwndCaret.is_null() || (gti.flags & GUI_CARETBLINKING) != 0 {
+            // 1. 仅当闪烁文本插入符就在鼠标当前控件上时，才认定正在可编辑输入框内
+            //    避免浏览器 / Electron 应用因窗口内其他输入框的全局 GUI_CARETBLINKING 误拦划词
+            let pt_hwnd = unsafe { WindowFromPoint(pt) };
+            if !gti.hwndCaret.is_null() && !pt_hwnd.is_null() && gti.hwndCaret == pt_hwnd {
                 return true;
             }
-            // 2. 焦点控件属于常见输入框或终端
-            if !gti.hwndFocus.is_null() && is_editable_class_name(gti.hwndFocus) {
+            // 2. 焦点控件属于常见输入框或终端（且鼠标仍在该控件内）
+            if !gti.hwndFocus.is_null()
+                && !pt_hwnd.is_null()
+                && gti.hwndFocus == pt_hwnd
+                && is_editable_class_name(gti.hwndFocus)
+            {
                 return true;
             }
         }

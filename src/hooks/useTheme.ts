@@ -75,8 +75,20 @@ export function useThemeSync() {
       unlisten = fn;
     });
 
+    const handleStorage = (e: StorageEvent) => {
+      if (e.key === "yike-theme" && e.newValue) {
+        const next = e.newValue as ThemeMode;
+        if (next === "light" || next === "dark" || next === "system") {
+          currentMode = next;
+          applyTheme(currentMode);
+        }
+      }
+    };
+    window.addEventListener("storage", handleStorage);
+
     return () => {
       media.removeEventListener("change", handleMediaChange);
+      window.removeEventListener("storage", handleStorage);
       if (unlisten) unlisten();
     };
   }, []);
