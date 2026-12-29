@@ -76,4 +76,9 @@ export interface CapturedScreen {
   dataUrl: string;
   width: number;
   height: number;
+  isSwitch?: boolean;
+  targetX?: number;
+  targetY?: number;
+  targetW?: number;
+  targetH?: number;
 }

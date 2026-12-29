@@ -456,10 +456,19 @@ fn trigger_screenshot(app: AppHandle) {
                         {
                             break;
                         }
-                        let _ = sw.set_position(PhysicalPosition::new(key.0, key.1));
-                        let _ = sw.set_size(tauri::PhysicalSize::new(key.2, key.3));
-                        let _ = sw.set_focus();
-                        let _ = sw.emit("screenshot-captured", next_captured);
+                        let _ = sw.emit(
+                            "screenshot-captured",
+                            serde_json::json!({
+                                "dataUrl": next_captured.data_url,
+                                "width": next_captured.width,
+                                "height": next_captured.height,
+                                "isSwitch": true,
+                                "targetX": key.0,
+                                "targetY": key.1,
+                                "targetW": key.2,
+                                "targetH": key.3,
+                            }),
+                        );
                         active_key = Some(key);
                     }
                 });
@@ -718,6 +727,27 @@ fn paste_clipboard_item_cmd(app: AppHandle, id: String) -> Result<(), String> {
 fn start_screenshot_cmd(app: AppHandle) -> Result<(), String> {
     trigger_screenshot(app);
     Ok(())
+}
+
+#[tauri::command]
+fn apply_screenshot_bounds_cmd(
+    app: AppHandle,
+    state: State<'_, ScreenshotState>,
+    x: i32,
+    y: i32,
+    w: u32,
+    h: u32,
+) {
+    if state.locked.load(Ordering::Relaxed) {
+        return;
+    }
+    if let Some(win) = app.get_webview_window("screenshot") {
+        if win.is_visible().unwrap_or(false) {
+            let _ = win.set_position(PhysicalPosition::new(x, y));
+            let _ = win.set_size(tauri::PhysicalSize::new(w, h));
+            let _ = win.set_focus();
+        }
+    }
 }
 
 #[tauri::command]
@@ -1239,6 +1269,7 @@ pub fn run() {
             resume_shortcuts_cmd,
             start_screenshot_cmd,
             set_screenshot_locked_cmd,
+            apply_screenshot_bounds_cmd,
             cancel_screenshot_cmd,
             submit_screenshot_region,
             submit_screenshot_image_cmd,

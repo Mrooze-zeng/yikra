@@ -164,22 +164,55 @@ export default function ScreenshotOverlay() {
     setCanUndo(historyRef.current.length > 1);
   }, []);
 
-  // 监听后端截屏事件
+  // 监听后端截屏事件（跨屏切换时预解码新图后再移窗，避免白屏/旧图拉伸闪烁）
   useEffect(() => {
     let unlisten: (() => void) | undefined;
+    let switchSeq = 0;
     listen<CapturedScreen>("screenshot-captured", (event) => {
+      const payload = event.payload;
+      const seq = ++switchSeq;
+
+      if (payload.isSwitch) {
+        const img = new Image();
+        img.onload = () => {
+          if (seq !== switchSeq) return;
+          baseImageRef.current = img;
+          setScreen(payload);
+          if (
+            typeof payload.targetX === "number" &&
+            typeof payload.targetY === "number" &&
+            typeof payload.targetW === "number" &&
+            typeof payload.targetH === "number"
+          ) {
+            window.requestAnimationFrame(() => {
+              if (seq !== switchSeq) return;
+              invoke("apply_screenshot_bounds_cmd", {
+                x: payload.targetX,
+                y: payload.targetY,
+                w: payload.targetW,
+                h: payload.targetH,
+              }).catch(() => {});
+            });
+          }
+        };
+        img.src = payload.dataUrl;
+        return;
+      }
+
       resetAll();
-      setScreen(event.payload);
+      setScreen(payload);
       const img = new Image();
       img.onload = () => {
+        if (seq !== switchSeq) return;
         baseImageRef.current = img;
       };
-      img.src = event.payload.dataUrl;
+      img.src = payload.dataUrl;
     }).then((fn) => {
       unlisten = fn;
     });
 
     return () => {
+      switchSeq += 1;
       if (unlisten) unlisten();
     };
   }, [resetAll]);
