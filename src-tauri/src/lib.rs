@@ -133,10 +133,30 @@ fn is_effective_dark(app: &AppHandle, theme_mode: &str) -> bool {
     }
 }
 
+fn append_theme_log(app: &AppHandle, msg: &str) {
+    use std::io::Write;
+    let Ok(dir) = app.path().app_config_dir() else {
+        return;
+    };
+    let _ = std::fs::create_dir_all(&dir);
+    let path = dir.join("theme-debug.log");
+    let ts = chrono::Local::now().format("%H:%M:%S%.3f");
+    let pid = std::process::id();
+    if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(path) {
+        let _ = writeln!(f, "[{ts} pid={pid}] {msg}");
+    }
+}
+
+#[tauri::command]
+fn log_theme_client_cmd(app: AppHandle, msg: String) {
+    append_theme_log(&app, &format!("CLIENT {msg}"));
+}
+
 #[tauri::command]
 fn set_effective_dark_cmd(app: AppHandle, is_dark: bool) {
     EFFECTIVE_DARK.store(is_dark, Ordering::Relaxed);
     EFFECTIVE_DARK_SET.store(true, Ordering::Relaxed);
+    append_theme_log(&app, &format!("SET_EFFECTIVE_DARK is_dark={is_dark}"));
     if let Some(toolbar) = app.get_webview_window("toolbar") {
         let _ = toolbar.emit("toolbar-theme-sync", is_dark);
     }
@@ -224,13 +244,24 @@ fn show_toolbar_near_cursor(app: &AppHandle) {
             mouse_watch::capture_toolbar_anchor(x as i32, y as i32);
         }
         // 先让前端在隐藏状态下按真实主题完成绘制，再由前端回调 reveal_toolbar_cmd 显示，彻底杜绝闪烁与黑白交替
-        let is_dark = is_effective_dark(app, &load_config(app).theme);
+        let cfg_theme = load_config(app).theme;
+        let main_theme = app.get_webview_window("main").and_then(|w| w.theme().ok());
+        let eff_set = EFFECTIVE_DARK_SET.load(Ordering::Relaxed);
+        let eff_val = EFFECTIVE_DARK.load(Ordering::Relaxed);
+        let is_dark = is_effective_dark(app, &cfg_theme);
+        append_theme_log(
+            app,
+            &format!(
+                "SHOW_TOOLBAR cfg.theme={cfg_theme:?} eff_set={eff_set} eff_val={eff_val} main_theme={main_theme:?} -> is_dark={is_dark}"
+            ),
+        );
         let _ = toolbar.emit("toolbar-prepare", is_dark);
     }
 }
 
 #[tauri::command]
 fn reveal_toolbar_cmd(app: AppHandle) {
+    append_theme_log(&app, "REVEAL_TOOLBAR");
     reveal_toolbar_window(&app);
 }
 
@@ -670,6 +701,7 @@ fn set_theme_cmd(app: AppHandle, theme: String) -> Result<AppConfig, String> {
     };
     save_config(&app, &cfg)?;
     let effective = is_effective_dark(&app, &cfg.theme);
+    append_theme_log(&app, &format!("SET_THEME_CMD theme={:?} effective={effective}", cfg.theme));
     if cfg.theme == "dark" || cfg.theme == "light" {
         EFFECTIVE_DARK.store(effective, Ordering::Relaxed);
         EFFECTIVE_DARK_SET.store(true, Ordering::Relaxed);
@@ -1360,6 +1392,7 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             get_config,
+            log_theme_client_cmd,
             set_effective_dark_cmd,
             set_theme_cmd,
             update_config,

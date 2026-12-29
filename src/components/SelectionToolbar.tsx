@@ -25,6 +25,7 @@ export default function SelectionToolbar() {
     let unlistenPrepare: (() => void) | undefined;
     listen<boolean>("toolbar-prepare", (event) => {
       const dark = Boolean(event.payload);
+      invoke("log_theme_client_cmd", { msg: `toolbar-prepare payload=${String(event.payload)} dark=${dark}` }).catch(() => {});
       document.documentElement.classList.toggle("dark", dark);
       document.documentElement.style.colorScheme = dark ? "dark" : "light";
       setIsDark(dark);
@@ -41,6 +42,7 @@ export default function SelectionToolbar() {
     let unlistenSync: (() => void) | undefined;
     listen<boolean>("toolbar-theme-sync", (event) => {
       const dark = Boolean(event.payload);
+      invoke("log_theme_client_cmd", { msg: `toolbar-theme-sync payload=${String(event.payload)} dark=${dark}` }).catch(() => {});
       document.documentElement.classList.toggle("dark", dark);
       document.documentElement.style.colorScheme = dark ? "dark" : "light";
       setIsDark(dark);
