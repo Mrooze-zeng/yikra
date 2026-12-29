@@ -247,7 +247,7 @@
   }
 
   const CN_MIRROR_KEY = "lt-cn-mirror";
-  const CN_MIRROR_PREFIX = "https://ghfast.top/";
+  const CN_MIRROR_PREFIX = "https://gh-proxy.com/";
   let useCnMirror = false;
   try {
     useCnMirror = localStorage.getItem(CN_MIRROR_KEY) === "1";
@@ -384,7 +384,7 @@
     const mirrorBarHtml =
       lang === "zh"
         ? `<label class="dl-mirror-bar" style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 12px;padding:8px 12px;border-radius:10px;border:1px solid rgba(99,102,241,0.28);background:rgba(99,102,241,0.08);font-size:12.5px;cursor:pointer;">
-            <span><strong>国内下载加速</strong>（经 ghfast.top 镜像转发）</span>
+            <span><strong>国内下载加速</strong>（经 gh-proxy.com 镜像转发）</span>
             <input type="checkbox" id="dl-mirror-toggle"${useCnMirror ? " checked" : ""} style="width:16px;height:16px;accent-color:#6366f1;cursor:pointer;" />
           </label>`
         : "";

@@ -120,7 +120,8 @@
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDVCN0YwNzBCOTI0MzkyRDAKUldUUWtrT1NDd2QvVzVoRXhYbnlMUlo4RDBnKzJoSTZ0UitHckRKYm5uM0ZIM0J2U2lzMGVwN3AK",
       "endpoints": [
         "https://github.com/Mrooze-zeng/yikra/releases/latest/download/latest.json",
-        "https://ghfast.top/https://github.com/Mrooze-zeng/yikra/releases/latest/download/latest.json"
+        "https://gh-proxy.com/https://github.com/Mrooze-zeng/yikra/releases/latest/download/latest.json",
+        "https://git.yylx.win/https://github.com/Mrooze-zeng/yikra/releases/latest/download/latest.json"
       ]
     }
   }
