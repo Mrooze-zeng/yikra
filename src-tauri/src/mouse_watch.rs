@@ -326,6 +326,53 @@ fn is_ibeam_cursor(cursor: *mut core::ffi::c_void) -> bool {
     cursor as usize == ibeam
 }
 
+/// 检测前台窗口是否属于远程桌面 / 虚拟机客户端（如 mstsc、VMware、VirtualBox、无影云桌面、ToDesk 等），
+/// 避免宿主机轻译穿透到虚拟机窗口内与虚拟机内部的轻译冲突叠弹窗。
+#[cfg(target_os = "windows")]
+fn is_remote_desktop_window(hwnd: *mut core::ffi::c_void) -> bool {
+    use windows_sys::Win32::UI::WindowsAndMessaging::{GetClassNameW, GetWindowTextW};
+
+    if hwnd.is_null() {
+        return false;
+    }
+
+    let mut class_buf = [0u16; 128];
+    let clen = unsafe { GetClassNameW(hwnd, class_buf.as_mut_ptr(), class_buf.len() as i32) };
+    if clen > 0 {
+        let cls = String::from_utf16_lossy(&class_buf[..clen as usize]).to_ascii_lowercase();
+        if cls == "tscshellcontainerclass"
+            || cls == "vmuiframe"
+            || cls.contains("virtualbox")
+            || cls.contains("vmconnect")
+            || cls.contains("wuying")
+            || cls.contains("aspclient")
+        {
+            return true;
+        }
+    }
+
+    let mut buf = [0u16; 256];
+    let len = unsafe { GetWindowTextW(hwnd, buf.as_mut_ptr(), buf.len() as i32) };
+    if len <= 0 {
+        return false;
+    }
+    let title = String::from_utf16_lossy(&buf[..len as usize]).to_ascii_lowercase();
+    title.contains("远程桌面")
+        || title.contains("remote desktop")
+        || title.contains("vmware")
+        || title.contains("virtualbox")
+        || title.contains("hyper-v")
+        || title.contains("无影")
+        || title.contains("todesk")
+        || title.contains("向日葵")
+        || title.contains("sunlogin")
+        || title.contains("rustdesk")
+        || title.contains("anydesk")
+        || title.contains("teamviewer")
+        || title.contains("parsec")
+        || title.contains("moonlight")
+}
+
 /// 检测前台窗口是否属于系统截图或常见第三方截图遮罩进程，
 /// 避免在框选截图（如 Win+Shift+S）松开鼠标时误发 Ctrl+C 干扰系统截图剪贴板。
 #[cfg(target_os = "windows")]
@@ -601,7 +648,7 @@ where
                 }
 
                 // 跳过系统截图 / 第三方截图工具框选遮罩，防止干扰剪贴板
-                if is_screenshot_tool_window(fg_hwnd) {
+                if is_screenshot_tool_window(fg_hwnd) || is_remote_desktop_window(fg_hwnd) {
                     was_down = is_down;
                     last_click_up = None;
                     continue;
