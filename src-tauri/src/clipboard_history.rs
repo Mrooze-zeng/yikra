@@ -2,7 +2,7 @@ use crate::selection::{has_visible_text, selection_lock};
 use arboard::{Clipboard, ImageData};
 use base64::engine::general_purpose::STANDARD;
 use base64::Engine;
-use chrono::Local;
+use chrono::{Local, NaiveDateTime, TimeZone};
 use image::{DynamicImage, ImageFormat};
 use serde::{Deserialize, Serialize};
 use std::borrow::Cow;
@@ -47,7 +47,7 @@ impl ClipboardWatchState {
 #[serde(rename_all = "camelCase")]
 pub struct ClipboardHistoryItem {
     pub id: String,
-    /// "text" | "image"
+    /// "text" | "image" | "video"
     pub kind: String,
     #[serde(default)]
     pub text: String,
@@ -62,8 +62,189 @@ pub struct ClipboardHistoryItem {
     #[serde(default)]
     pub file_size_bytes: u64,
     #[serde(default)]
+    pub video_path: String,
+    #[serde(default)]
+    pub file_name: String,
+    #[serde(default)]
     pub fingerprint: String,
     pub created_at: String,
+}
+
+const VIDEO_EXTENSIONS: &[&str] = &[
+    "mp4", "mov", "mkv", "webm", "avi", "m4v", "flv", "wmv", "ts",
+];
+
+fn is_video_path(path: &Path) -> bool {
+    path.extension()
+        .and_then(|e| e.to_str())
+        .map(|ext| VIDEO_EXTENSIONS.contains(&ext.to_ascii_lowercase().as_str()))
+        .unwrap_or(false)
+}
+
+#[cfg(target_os = "windows")]
+fn read_clipboard_video_files() -> Vec<PathBuf> {
+    use windows_sys::Win32::System::DataExchange::{CloseClipboard, GetClipboardData, OpenClipboard};
+    use windows_sys::Win32::System::Memory::{GlobalLock, GlobalSize, GlobalUnlock};
+
+    const CF_HDROP: u32 = 15;
+    let mut results = Vec::new();
+    unsafe {
+        if OpenClipboard(std::ptr::null_mut()) == 0 {
+            return results;
+        }
+        let handle = GetClipboardData(CF_HDROP);
+        if !handle.is_null() {
+            let total_bytes = GlobalSize(handle);
+            let ptr = GlobalLock(handle) as *const u8;
+            if !ptr.is_null() && total_bytes >= 20 {
+                let p_files = u32::from_le_bytes([*ptr, *ptr.add(1), *ptr.add(2), *ptr.add(3)]) as usize;
+                let f_wide = u32::from_le_bytes([
+                    *ptr.add(16),
+                    *ptr.add(17),
+                    *ptr.add(18),
+                    *ptr.add(19),
+                ]) != 0;
+                if p_files < total_bytes && f_wide {
+                    let u16_count = (total_bytes - p_files) / 2;
+                    let slice = std::slice::from_raw_parts(ptr.add(p_files) as *const u16, u16_count);
+                    let mut start = 0usize;
+                    while start < slice.len() {
+                        if slice[start] == 0 {
+                            break;
+                        }
+                        let mut end = start;
+                        while end < slice.len() && slice[end] != 0 {
+                            end += 1;
+                        }
+                        let s = String::from_utf16_lossy(&slice[start..end]);
+                        let p = PathBuf::from(s);
+                        if is_video_path(&p) && p.is_file() {
+                            results.push(p);
+                        }
+                        start = end + 1;
+                    }
+                }
+                let _ = GlobalUnlock(handle);
+            }
+        }
+        let _ = CloseClipboard();
+    }
+    results
+}
+
+#[cfg(target_os = "macos")]
+fn read_clipboard_video_files() -> Vec<PathBuf> {
+    use std::process::Command;
+    let output = Command::new("osascript")
+        .args(["-e", "POSIX path of (the clipboard as «class furl»)"])
+        .output();
+    let Ok(out) = output else {
+        return Vec::new();
+    };
+    if !out.status.success() {
+        return Vec::new();
+    }
+    let s = String::from_utf8_lossy(&out.stdout).trim().to_string();
+    if s.is_empty() {
+        return Vec::new();
+    }
+    let p = PathBuf::from(s);
+    if is_video_path(&p) && p.is_file() {
+        vec![p]
+    } else {
+        Vec::new()
+    }
+}
+
+#[cfg(not(any(target_os = "windows", target_os = "macos")))]
+fn read_clipboard_video_files() -> Vec<PathBuf> {
+    Vec::new()
+}
+
+#[cfg(target_os = "windows")]
+fn write_clipboard_video_file(path: &Path) -> Result<(), String> {
+    use std::os::windows::ffi::OsStrExt;
+    use windows_sys::Win32::System::DataExchange::{
+        CloseClipboard, EmptyClipboard, OpenClipboard, SetClipboardData,
+    };
+    use windows_sys::Win32::System::Memory::{
+        GlobalAlloc, GlobalFree, GlobalLock, GlobalUnlock, GMEM_MOVEABLE, GMEM_ZEROINIT,
+    };
+
+    const CF_HDROP: u32 = 15;
+    if !path.is_file() {
+        return Err("视频文件已不存在或已被移动".to_string());
+    }
+    let mut wide: Vec<u16> = path.as_os_str().encode_wide().collect();
+    wide.push(0); // path terminator
+    wide.push(0); // double-null list terminator
+
+    let header_size = 20usize;
+    let total_bytes = header_size + wide.len() * 2;
+    unsafe {
+        let hmem = GlobalAlloc(GMEM_MOVEABLE | GMEM_ZEROINIT, total_bytes);
+        if hmem.is_null() {
+            return Err("分配剪贴板内存失败".to_string());
+        }
+        let ptr = GlobalLock(hmem) as *mut u8;
+        if ptr.is_null() {
+            let _ = GlobalFree(hmem);
+            return Err("锁定剪贴板内存失败".to_string());
+        }
+        // DROPFILES header: pFiles=20, pt=(0,0), fNC=0, fWide=1
+        std::ptr::copy_nonoverlapping(&20u32.to_le_bytes()[0], ptr, 4);
+        std::ptr::copy_nonoverlapping(&1u32.to_le_bytes()[0], ptr.add(16), 4);
+        std::ptr::copy_nonoverlapping(
+            wide.as_ptr() as *const u8,
+            ptr.add(header_size),
+            wide.len() * 2,
+        );
+        let _ = GlobalUnlock(hmem);
+
+        if OpenClipboard(std::ptr::null_mut()) == 0 {
+            let _ = GlobalFree(hmem);
+            return Err("打开系统剪贴板失败".to_string());
+        }
+        let _ = EmptyClipboard();
+        let res = SetClipboardData(CF_HDROP, hmem);
+        let _ = CloseClipboard();
+        if res.is_null() {
+            let _ = GlobalFree(hmem);
+            return Err("写入视频文件到剪贴板失败".to_string());
+        }
+    }
+    Ok(())
+}
+
+#[cfg(target_os = "macos")]
+fn write_clipboard_video_file(path: &Path) -> Result<(), String> {
+    use std::process::Command;
+    if !path.is_file() {
+        return Err("视频文件已不存在或已被移动".to_string());
+    }
+    let path_str = path.to_string_lossy().to_string();
+    let status = Command::new("osascript")
+        .args([
+            "-e",
+            "on run argv",
+            "-e",
+            "set the clipboard to (POSIX file (item 1 of argv))",
+            "-e",
+            "end run",
+            "--",
+            &path_str,
+        ])
+        .status()
+        .map_err(|e| format!("调用 osascript 失败: {e}"))?;
+    if !status.success() {
+        return Err("写入视频文件到剪贴板失败".to_string());
+    }
+    Ok(())
+}
+
+#[cfg(not(any(target_os = "windows", target_os = "macos")))]
+fn write_clipboard_video_file(_path: &Path) -> Result<(), String> {
+    Err("当前平台暂不支持恢复视频文件到剪贴板".to_string())
 }
 
 #[cfg(target_os = "windows")]
@@ -190,6 +371,8 @@ fn record_text(app: &AppHandle, raw_text: String) -> bool {
                 width: 0,
                 height: 0,
                 file_size_bytes: 0,
+                video_path: String::new(),
+                file_name: String::new(),
                 fingerprint: fp,
                 created_at: Local::now().format("%Y-%m-%d %H:%M:%S").to_string(),
             },
@@ -273,6 +456,8 @@ fn record_image(app: &AppHandle, img: ImageData<'_>) -> bool {
             width,
             height,
             file_size_bytes: png_buf.len() as u64,
+            video_path: String::new(),
+            file_name: String::new(),
             fingerprint: fp,
             created_at: Local::now().format("%Y-%m-%d %H:%M:%S").to_string(),
         },
@@ -289,6 +474,90 @@ fn record_image(app: &AppHandle, img: ImageData<'_>) -> bool {
         return true;
     }
     false
+}
+
+fn record_video_path(app: &AppHandle, path: &Path) -> bool {
+    let path_str = path.to_string_lossy().to_string();
+    let file_name = path
+        .file_name()
+        .map(|n| n.to_string_lossy().to_string())
+        .unwrap_or_else(|| path_str.clone());
+    let file_size_bytes = fs::metadata(path).map(|m| m.len()).unwrap_or(0);
+    let fp = format!("vid_{}_{}", file_size_bytes, hash_bytes(path_str.as_bytes()));
+
+    let mut items = load_clipboard_history(app);
+    if let Some(pos) = items
+        .iter()
+        .position(|item| item.kind == "video" && item.fingerprint == fp)
+    {
+        if pos == 0 {
+            return false;
+        }
+        let mut existing = items.remove(pos);
+        existing.created_at = Local::now().format("%Y-%m-%d %H:%M:%S").to_string();
+        existing.file_size_bytes = file_size_bytes;
+        items.insert(0, existing);
+    } else {
+        items.insert(
+            0,
+            ClipboardHistoryItem {
+                id: Uuid::new_v4().to_string(),
+                kind: "video".to_string(),
+                text: String::new(),
+                char_count: 0,
+                image_file: String::new(),
+                width: 0,
+                height: 0,
+                file_size_bytes,
+                video_path: path_str,
+                file_name,
+                fingerprint: fp,
+                created_at: Local::now().format("%Y-%m-%d %H:%M:%S").to_string(),
+            },
+        );
+    }
+
+    while items.len() > MAX_CLIPBOARD_ITEMS {
+        if let Some(removed) = items.pop() {
+            remove_image_file_if_any(app, &removed);
+        }
+    }
+
+    if save_clipboard_history(app, &items).is_ok() {
+        let _ = app.emit("clipboard-history-updated", &items);
+        return true;
+    }
+    false
+}
+
+/// 按有效时长（分钟）清理过期剪贴板记录；`ttl_minutes == 0` 表示永久保留。
+pub fn prune_expired_items(app: &AppHandle, ttl_minutes: u64) -> Vec<ClipboardHistoryItem> {
+    let mut items = load_clipboard_history(app);
+    if ttl_minutes == 0 || items.is_empty() {
+        return items;
+    }
+    let now = Local::now();
+    let max_age = chrono::Duration::minutes(ttl_minutes as i64);
+    let mut changed = false;
+    let mut kept = Vec::with_capacity(items.len());
+    for item in items.drain(..) {
+        let expired = NaiveDateTime::parse_from_str(&item.created_at, "%Y-%m-%d %H:%M:%S")
+            .ok()
+            .and_then(|ndt| Local.from_local_datetime(&ndt).single())
+            .map(|dt| now.signed_duration_since(dt) > max_age)
+            .unwrap_or(false);
+        if expired {
+            remove_image_file_if_any(app, &item);
+            changed = true;
+        } else {
+            kept.push(item);
+        }
+    }
+    if changed {
+        let _ = save_clipboard_history(app, &kept);
+        let _ = app.emit("clipboard-history-updated", &kept);
+    }
+    kept
 }
 
 pub fn get_item_image_data_url(app: &AppHandle, id: &str) -> Result<String, String> {
@@ -308,6 +577,10 @@ pub fn restore_item_to_clipboard(app: &AppHandle, id: &str) -> Result<(), String
         .into_iter()
         .find(|i| i.id == id)
         .ok_or_else(|| "未找到对应的剪贴板记录".to_string())?;
+
+    if item.kind == "video" {
+        return write_clipboard_video_file(Path::new(&item.video_path));
+    }
 
     let mut clipboard = Clipboard::new().map_err(|e| format!("访问剪贴板失败: {e}"))?;
     if item.kind == "text" {
@@ -356,13 +629,23 @@ pub fn clear_clipboard_history(app: &AppHandle) -> Result<(), String> {
     Ok(())
 }
 
-/// 启动零写入系统剪贴板监听线程（与划词取词共享同一把剪贴板锁，避免并发冲突）。
+/// 启动零写入系统剪贴板监听线程（与划词取词共享同一把剪贴板锁，避免并发冲突；定期清理过期记录）。
 pub fn start_clipboard_watcher(app: AppHandle, enabled: Arc<AtomicBool>) {
     thread::spawn(move || {
         let mut last_seq = clipboard_seq();
+        let mut tick_count: u64 = 0;
 
         loop {
             thread::sleep(Duration::from_millis(500));
+            tick_count = tick_count.wrapping_add(1);
+
+            // 每 15 秒自动清理一次过期剪贴板记录
+            if tick_count % 30 == 0 {
+                let ttl = crate::config::load_config(&app).clipboard_ttl_minutes;
+                if ttl > 0 {
+                    let _ = prune_expired_items(&app, ttl);
+                }
+            }
 
             if !enabled.load(Ordering::Relaxed) {
                 last_seq = clipboard_seq();
@@ -379,6 +662,15 @@ pub fn start_clipboard_watcher(app: AppHandle, enabled: Arc<AtomicBool>) {
                 continue;
             };
             last_seq = cur_seq;
+
+            let videos = read_clipboard_video_files();
+            if !videos.is_empty() {
+                for v in videos {
+                    let _ = record_video_path(&app, &v);
+                }
+                continue;
+            }
+
             let Ok(mut clipboard) = Clipboard::new() else {
                 continue;
             };

@@ -22,6 +22,7 @@ export interface AppConfig {
   ocrLang: string;
   uiLang: UiLangMode;
   enableClipboardHistory: boolean;
+  clipboardTtlMinutes: number;
 }
 
 export interface OcrLanguage {
@@ -61,13 +62,15 @@ export interface PopupPayload {
 
 export interface ClipboardHistoryItem {
   id: string;
-  kind: "text" | "image";
+  kind: "text" | "image" | "video";
   text: string;
   charCount: number;
   imageFile: string;
   width: number;
   height: number;
   fileSizeBytes: number;
+  videoPath?: string;
+  fileName?: string;
   fingerprint: string;
   createdAt: string;
 }

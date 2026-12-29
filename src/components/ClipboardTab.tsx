@@ -4,6 +4,7 @@ import {
   Check,
   ClipboardList,
   Copy,
+  Film,
   Languages,
   Pause,
   Play,
@@ -78,6 +79,7 @@ export default function ClipboardTab({
                 { id: "all", label: t("clip_filter_all") },
                 { id: "text", label: t("clip_filter_text") },
                 { id: "image", label: t("clip_filter_image") },
+                { id: "video", label: "视频" },
               ] as { id: FilterKind; label: string }[]
             ).map((opt) => (
               <button
@@ -140,13 +142,21 @@ export default function ClipboardTab({
                     className={`rounded-md px-1.5 py-0.5 font-medium ${
                       item.kind === "image"
                         ? "bg-sky-50 text-sky-600 dark:bg-sky-500/20 dark:text-sky-300"
+                        : item.kind === "video"
+                        ? "bg-violet-50 text-violet-600 dark:bg-violet-500/20 dark:text-violet-300"
                         : "bg-indigo-50 text-indigo-600 dark:bg-indigo-500/20 dark:text-indigo-300"
                     }`}
                   >
-                    {item.kind === "image" ? t("clip_filter_image") : t("clip_filter_text")}
+                    {item.kind === "image"
+                      ? t("clip_filter_image")
+                      : item.kind === "video"
+                      ? "视频"
+                      : t("clip_filter_text")}
                   </span>
                   {item.kind === "text" ? (
                     <span>{t("chars_count", { count: item.charCount })}</span>
+                  ) : item.kind === "video" ? (
+                    <span>{formatBytes(item.fileSizeBytes)}</span>
                   ) : (
                     <span>
                       {item.width} × {item.height} · {formatBytes(item.fileSizeBytes)}
@@ -193,6 +203,23 @@ export default function ClipboardTab({
                 <p className="whitespace-pre-wrap text-sm leading-relaxed text-slate-800 line-clamp-4 select-text dark:text-neutral-100">
                   {item.text}
                 </p>
+              ) : item.kind === "video" ? (
+                <div
+                  className="flex items-center gap-3 rounded-xl border border-slate-200/80 bg-slate-50 px-3 py-2.5 dark:border-white/10 dark:bg-[#111113]"
+                  title={item.videoPath}
+                >
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-violet-500/15 text-violet-600 dark:text-violet-300">
+                    <Film className="h-5 w-5" />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-sm font-medium text-slate-800 dark:text-neutral-100">
+                      {item.fileName || item.videoPath}
+                    </div>
+                    <div className="truncate text-[11px] text-slate-400 dark:text-neutral-500">
+                      {item.videoPath}
+                    </div>
+                  </div>
+                </div>
               ) : (
                 <ClipboardThumb id={item.id} alt={`${item.width}x${item.height}`} variant="tab" />
               )}

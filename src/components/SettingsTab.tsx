@@ -305,6 +305,34 @@ export default function SettingsTab({
               }
             />
           </div>
+
+          <div className="mt-4 flex items-center justify-between gap-3 border-t border-slate-100 pt-3.5 dark:border-white/10">
+            <div>
+              <div className="text-xs font-medium text-slate-700 dark:text-neutral-200">
+                剪贴板有效时长
+              </div>
+              <div className="text-[11px] text-slate-400 dark:text-neutral-500">
+                超过有效时长的历史记录将自动清除（含图片缓存）
+              </div>
+            </div>
+            <select
+              value={String(config.clipboardTtlMinutes ?? 0)}
+              onChange={(e) =>
+                onChangeConfig({
+                  ...config,
+                  clipboardTtlMinutes: Number(e.target.value) || 0,
+                })
+              }
+              className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-700 outline-none focus:border-indigo-400 dark:border-white/10 dark:bg-[#111113] dark:text-neutral-200"
+            >
+              <option value="0" className="bg-white dark:bg-[#18181b]">永久保留</option>
+              <option value="10" className="bg-white dark:bg-[#18181b]">10 分钟</option>
+              <option value="60" className="bg-white dark:bg-[#18181b]">1 小时</option>
+              <option value="1440" className="bg-white dark:bg-[#18181b]">1 天</option>
+              <option value="10080" className="bg-white dark:bg-[#18181b]">7 天</option>
+              <option value="43200" className="bg-white dark:bg-[#18181b]">30 天</option>
+            </select>
+          </div>
         </section>
 
         {/* 默认翻译设置 */}

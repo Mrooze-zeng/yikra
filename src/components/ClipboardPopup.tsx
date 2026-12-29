@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { ClipboardList, GripHorizontal, Search, Trash2, X } from "lucide-react";
+import { ClipboardList, Film, GripHorizontal, Search, Trash2, X } from "lucide-react";
 import { ClipboardHistoryItem } from "../types";
 import { useI18n } from "../i18n";
 import { evictClipboardImageCache } from "../hooks/useClipboardImage";
@@ -175,6 +175,7 @@ export default function ClipboardPopup() {
               { id: "all", label: t("clip_filter_all") },
               { id: "text", label: t("clip_filter_text") },
               { id: "image", label: t("clip_filter_image") },
+              { id: "video", label: "视频" },
             ] as { id: ClipboardFilter; label: string }[]
           ).map((opt) => (
             <button
@@ -225,6 +226,15 @@ export default function ClipboardPopup() {
                     <p className="line-clamp-2 whitespace-pre-wrap text-xs leading-relaxed text-slate-800 dark:text-neutral-100">
                       {item.text}
                     </p>
+                  ) : item.kind === "video" ? (
+                    <div className="flex items-center gap-2" title={item.videoPath}>
+                      <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-violet-500/15 text-violet-600 dark:text-violet-300">
+                        <Film className="h-3.5 w-3.5" />
+                      </div>
+                      <div className="min-w-0 flex-1 truncate text-xs font-medium text-slate-800 dark:text-neutral-100">
+                        {item.fileName || item.videoPath}
+                      </div>
+                    </div>
                   ) : (
                     <div className="flex items-center gap-2.5">
                       <ClipboardThumb

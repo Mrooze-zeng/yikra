@@ -36,6 +36,9 @@ pub struct AppConfig {
     pub ui_lang: String, // "auto" | "zh-CN" | "en" | "ja" | "ko" | "es" | "fr"
     #[serde(default = "default_true")]
     pub enable_clipboard_history: bool,
+    /// 剪贴板历史有效时长（分钟）；0 表示永久保留不自动清除
+    #[serde(default)]
+    pub clipboard_ttl_minutes: u64,
 }
 
 fn default_ui_lang() -> String {
@@ -89,6 +92,7 @@ impl Default for AppConfig {
             ocr_lang: default_ocr_lang(),
             ui_lang: default_ui_lang(),
             enable_clipboard_history: true,
+            clipboard_ttl_minutes: 0,
         }
     }
 }

@@ -10,8 +10,8 @@ mod translator;
 use arboard::Clipboard;
 use clipboard_history::{
     clear_clipboard_history, delete_clipboard_item, get_item_image_data_url,
-    load_clipboard_history, restore_item_to_clipboard, start_clipboard_watcher,
-    ClipboardHistoryItem, ClipboardWatchState,
+    prune_expired_items, restore_item_to_clipboard,
+    start_clipboard_watcher, ClipboardHistoryItem, ClipboardWatchState,
 };
 use config::{load_config, save_config, AppConfig};
 use history::{append_history, clear_history, delete_history_item, load_history, HistoryItem};
@@ -258,7 +258,7 @@ fn toggle_clipboard_popup(app: AppHandle) {
         let _ = win.set_position(PhysicalPosition::new(x as i32, y as i32));
     }
 
-    let items = load_clipboard_history(&app);
+    let items = prune_expired_items(&app, load_config(&app).clipboard_ttl_minutes);
     let _ = app.emit("clipboard-history-updated", &items);
     let _ = win.show();
     let _ = win.set_focus();
@@ -703,6 +703,7 @@ fn update_config(
     }
 
     save_config(&app, &config)?;
+    let _ = prune_expired_items(&app, config.clipboard_ttl_minutes);
     sync_aux_windows_theme(&app, &config.theme);
     let _ = app.emit("config-updated", config.clone());
     Ok(config)
@@ -750,7 +751,8 @@ fn clear_all_history(app: AppHandle) -> Result<(), String> {
 
 #[tauri::command]
 fn get_clipboard_history_cmd(app: AppHandle) -> Vec<ClipboardHistoryItem> {
-    load_clipboard_history(&app)
+    let ttl = load_config(&app).clipboard_ttl_minutes;
+    prune_expired_items(&app, ttl)
 }
 
 #[tauri::command]
