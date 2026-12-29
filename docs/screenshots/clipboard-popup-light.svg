@@ -53,6 +53,8 @@
       <text x="72" y="15" text-anchor="middle" class="f" font-size="10.5" font-weight="500" fill="#475569">文本</text>
       <rect x="100" y="0" width="44" height="22" rx="6" fill="#f1f5f9"/>
       <text x="122" y="15" text-anchor="middle" class="f" font-size="10.5" font-weight="500" fill="#475569">图片</text>
+      <rect x="150" y="0" width="44" height="22" rx="6" fill="#f1f5f9"/>
+      <text x="172" y="15" text-anchor="middle" class="f" font-size="10.5" font-weight="500" fill="#475569">视频</text>
     </g>
 
     <line x1="0" y1="114" x2="360" y2="114" stroke="#e2e8f0" stroke-width="1"/>

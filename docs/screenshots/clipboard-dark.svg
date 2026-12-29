@@ -115,12 +115,13 @@
     </g>
     <text x="36" y="25" class="f" font-size="13" fill="#71717a">搜索文本、尺寸或时间...</text>
 
-    <g transform="translate(362, 0)">
-      <rect x="0" y="0" width="164" height="40" rx="12" fill="#18181b" stroke="#ffffff" stroke-opacity="0.1" stroke-width="1"/>
-      <rect x="4" y="4" width="50" height="32" rx="9" fill="#4f46e5"/>
-      <text x="29" y="24.5" text-anchor="middle" class="f" font-size="12" font-weight="600" fill="#ffffff">全部</text>
-      <text x="82" y="24.5" text-anchor="middle" class="f" font-size="12" font-weight="500" fill="#a1a1aa">文本</text>
-      <text x="134" y="24.5" text-anchor="middle" class="f" font-size="12" font-weight="500" fill="#a1a1aa">图片</text>
+    <g transform="translate(318, 0)">
+      <rect x="0" y="0" width="208" height="40" rx="12" fill="#18181b" stroke="#ffffff" stroke-opacity="0.1" stroke-width="1"/>
+      <rect x="4" y="4" width="48" height="32" rx="9" fill="#4f46e5"/>
+      <text x="28" y="24.5" text-anchor="middle" class="f" font-size="12" font-weight="600" fill="#ffffff">全部</text>
+      <text x="78" y="24.5" text-anchor="middle" class="f" font-size="12" font-weight="500" fill="#a1a1aa">文本</text>
+      <text x="128" y="24.5" text-anchor="middle" class="f" font-size="12" font-weight="500" fill="#a1a1aa">图片</text>
+      <text x="178" y="24.5" text-anchor="middle" class="f" font-size="12" font-weight="500" fill="#a1a1aa">视频</text>
     </g>
 
     <g transform="translate(536, 0)">
