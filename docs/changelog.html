@@ -76,7 +76,23 @@
       <section id="cl-list" class="cl-list" aria-label="版本更新记录">
         <article class="cl-card">
           <div class="cl-head">
-            <div class="cl-ver">v0.2.56 <span class="cl-tag-latest">Latest</span></div>
+            <div class="cl-ver">v0.2.57 <span class="cl-tag-latest">Latest</span></div>
+            <span class="cl-date">2026-12-29</span>
+          </div>
+          <ul class="cl-body">
+            <li>Windows 端屏幕录制改用<strong>零依赖原生接口</strong>（Win32 GDI <code>BitBlt</code> + <code>MediaFoundation IMFSinkWriter</code>）直出 H.264 <code>.mp4</code>，无需安装 <code>ffmpeg</code>，安装包体积不变。</li>
+            <li>新增可配置的<strong>屏幕录制全局快捷键</strong>（默认 <code>Alt+R</code>），偏好设置支持自定义录制与一键重置，侧边栏按钮同步显示快捷键徽标。</li>
+            <li>新增全局右下角录屏 Toast 提示，任意标签页触发错误或保存成功均清晰可见。</li>
+            <li>移除远程桌面 / 虚拟机窗口屏蔽限制，恢复宿主机正常划词。</li>
+          </ul>
+          <div class="cl-links">
+            <a class="cl-link" href="https://github.com/Mrooze-zeng/yikra/releases/tag/v0.2.57" target="_blank" rel="noopener">查看 Release</a>
+          </div>
+        </article>
+
+        <article class="cl-card">
+          <div class="cl-head">
+            <div class="cl-ver">v0.2.56</div>
             <span class="cl-date">2026-12-29</span>
           </div>
           <ul class="cl-body">
@@ -168,6 +184,12 @@
         const MIRROR = "https://gh-proxy.com/";
 
         const CURATED_NOTES = {
+          "v0.2.57": [
+            "Windows 端屏幕录制改用零依赖原生接口（Win32 GDI BitBlt + MediaFoundation IMFSinkWriter）直出 H.264 .mp4，无需安装 ffmpeg。",
+            "新增可配置的屏幕录制全局快捷键（默认 Alt+R），偏好设置支持自定义录制与一键重置，侧边栏按钮同步显示快捷键徽标。",
+            "新增全局右下角录屏 Toast 提示，任意标签页触发错误或保存成功均清晰可见。",
+            "移除远程桌面 / 虚拟机窗口屏蔽限制，恢复宿主机正常划词。",
+          ],
           "v0.2.56": [
             "新增原生屏幕录制：macOS 调用系统 screencapture 输出 .mov，Windows 调用本机 ffmpeg 输出 .mp4，停止后自动写入剪贴板视频历史。",
             "主窗口原生标题栏浅/深色自动同步应用内主题（Windows / macOS）。",
