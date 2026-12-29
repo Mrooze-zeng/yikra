@@ -1,11 +1,18 @@
 import { useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
 import { Check, Clipboard, Copy, Languages } from "lucide-react";
 import { useI18n } from "../i18n";
 
 export default function SelectionToolbar() {
   const { t } = useI18n();
   const [copied, setCopied] = useState(false);
+  const [isDark, setIsDark] = useState<boolean>(() => {
+    if (typeof document !== "undefined") {
+      return document.documentElement.classList.contains("dark");
+    }
+    return false;
+  });
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -14,8 +21,36 @@ export default function SelectionToolbar() {
       }
     };
     window.addEventListener("keydown", handleKeyDown);
+
+    let unlistenPrepare: (() => void) | undefined;
+    listen<boolean>("toolbar-prepare", (event) => {
+      const dark = Boolean(event.payload);
+      document.documentElement.classList.toggle("dark", dark);
+      document.documentElement.style.colorScheme = dark ? "dark" : "light";
+      setIsDark(dark);
+      // 等待 React 提交与浏览器完成这一帧绘制后，再通知 Rust 显示窗口（彻底消除先白后黑）
+      window.requestAnimationFrame(() => {
+        window.requestAnimationFrame(() => {
+          invoke("reveal_toolbar_cmd").catch(() => {});
+        });
+      });
+    }).then((fn) => {
+      unlistenPrepare = fn;
+    });
+
+    // 同步主窗口或设置页的主题切换
+    const observer = new MutationObserver(() => {
+      setIsDark(document.documentElement.classList.contains("dark"));
+    });
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["class"],
+    });
+
     return () => {
       window.removeEventListener("keydown", handleKeyDown);
+      observer.disconnect();
+      if (unlistenPrepare) unlistenPrepare();
     };
   }, []);
 
@@ -43,13 +78,23 @@ export default function SelectionToolbar() {
 
   return (
     <div className="flex h-full w-full items-center justify-center bg-transparent select-none">
-      {/* 胶囊贴合整个透明窗口，且不抢焦点（无多余焦点环） */}
-      <div className="flex h-full w-full items-center justify-center gap-1 rounded-[12px] border border-black/[0.12] bg-white/95 px-1.5 transition-none dark:border-white/15 dark:bg-[#1c1c1e]/95">
+      {/* 胶囊贴合整个透明窗口，颜色与主界面主题色严格一致（#18181b / #ffffff），不抢焦点 */}
+      <div
+        className={`flex h-full w-full items-center justify-center gap-1 rounded-[12px] border px-1.5 transition-none ${
+          isDark
+            ? "border-white/10 bg-[#18181b]/95"
+            : "border-slate-200/90 bg-white/95"
+        }`}
+      >
         <button
           onClick={handleTranslate}
           title={t("toolbar_translate")}
           aria-label={t("toolbar_translate")}
-          className="flex h-8 w-8 items-center justify-center rounded-[8px] text-neutral-700 outline-none transition hover:bg-black/[0.08] hover:text-neutral-950 active:scale-95 dark:text-white/90 dark:hover:bg-white/15 dark:hover:text-white"
+          className={`flex h-8 w-8 items-center justify-center rounded-[8px] outline-none active:scale-95 ${
+            isDark
+              ? "text-neutral-200 hover:bg-white/10 hover:text-white"
+              : "text-slate-700 hover:bg-slate-100 hover:text-slate-950"
+          }`}
         >
           <Languages className="h-[16px] w-[16px]" strokeWidth={1.9} />
         </button>
@@ -58,7 +103,11 @@ export default function SelectionToolbar() {
           onClick={handleCopy}
           title={copied ? t("toolbar_copied") : t("toolbar_copy")}
           aria-label={t("toolbar_copy")}
-          className="flex h-8 w-8 items-center justify-center rounded-[8px] text-neutral-700 outline-none transition hover:bg-black/[0.08] hover:text-neutral-950 active:scale-95 dark:text-white/90 dark:hover:bg-white/15 dark:hover:text-white"
+          className={`flex h-8 w-8 items-center justify-center rounded-[8px] outline-none active:scale-95 ${
+            isDark
+              ? "text-neutral-200 hover:bg-white/10 hover:text-white"
+              : "text-slate-700 hover:bg-slate-100 hover:text-slate-950"
+          }`}
         >
           {copied ? (
             <Check
@@ -74,7 +123,11 @@ export default function SelectionToolbar() {
           onClick={handlePaste}
           title={t("toolbar_paste")}
           aria-label={t("toolbar_paste")}
-          className="flex h-8 w-8 items-center justify-center rounded-[8px] text-neutral-700 outline-none transition hover:bg-black/[0.08] hover:text-neutral-950 active:scale-95 dark:text-white/90 dark:hover:bg-white/15 dark:hover:text-white"
+          className={`flex h-8 w-8 items-center justify-center rounded-[8px] outline-none active:scale-95 ${
+            isDark
+              ? "text-neutral-200 hover:bg-white/10 hover:text-white"
+              : "text-slate-700 hover:bg-slate-100 hover:text-slate-950"
+          }`}
         >
           <Clipboard className="h-[15px] w-[15px]" strokeWidth={1.9} />
         </button>

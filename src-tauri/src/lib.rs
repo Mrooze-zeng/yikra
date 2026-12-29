@@ -140,6 +140,31 @@ fn sync_aux_windows_theme(app: &AppHandle, theme_mode: &str) {
     }
 }
 
+fn reveal_toolbar_window(app: &AppHandle) {
+    if let Some(toolbar) = app.get_webview_window("toolbar") {
+        let _ = toolbar.set_background_color(Some(tauri::window::Color(0, 0, 0, 0)));
+        let _ = toolbar.set_always_on_top(true);
+        let _ = toolbar.show();
+        #[cfg(target_os = "windows")]
+        if let Ok(hwnd) = toolbar.hwnd() {
+            use windows_sys::Win32::UI::WindowsAndMessaging::{
+                SetWindowPos, HWND_TOPMOST, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE,
+            };
+            unsafe {
+                SetWindowPos(
+                    hwnd.0 as *mut core::ffi::c_void,
+                    HWND_TOPMOST,
+                    0,
+                    0,
+                    0,
+                    0,
+                    SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE,
+                );
+            }
+        }
+    }
+}
+
 fn show_toolbar_near_cursor(app: &AppHandle) {
     if let Some(toolbar) = app.get_webview_window("toolbar") {
         // 优先定位到选中文本的锚点（拖拽取选区顶部中点，双击取词语位置），而非异步结束后的鼠标停留处
@@ -179,31 +204,16 @@ fn show_toolbar_near_cursor(app: &AppHandle) {
             let _ = toolbar.set_position(PhysicalPosition::new(x as i32, y as i32));
             mouse_watch::capture_toolbar_anchor(x as i32, y as i32);
         }
-        // 在显示前由 Rust 端直接解析真实系统/配置主题（不依赖隐藏态 WebView2 不可靠的 prefers-color-scheme）
-        let js = theme_inject_js(is_effective_dark(app, &load_config(app).theme));
-        let _ = toolbar.eval(js);
-        // 不调用 set_focus()，避免抢走浏览器/编辑器输入框的焦点导致无法打字、删除或粘贴
-        let _ = toolbar.set_background_color(Some(tauri::window::Color(0, 0, 0, 0)));
-        let _ = toolbar.set_always_on_top(true);
-        let _ = toolbar.show();
-        #[cfg(target_os = "windows")]
-        if let Ok(hwnd) = toolbar.hwnd() {
-            use windows_sys::Win32::UI::WindowsAndMessaging::{
-                SetWindowPos, HWND_TOPMOST, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE,
-            };
-            unsafe {
-                SetWindowPos(
-                    hwnd.0 as *mut core::ffi::c_void,
-                    HWND_TOPMOST,
-                    0,
-                    0,
-                    0,
-                    0,
-                    SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE,
-                );
-            }
-        }
+        // 先让前端在隐藏状态下按真实主题完成绘制，再由前端回调 reveal_toolbar_cmd 显示，彻底杜绝先白后黑
+        let is_dark = is_effective_dark(app, &load_config(app).theme);
+        let _ = toolbar.eval(theme_inject_js(is_dark));
+        let _ = toolbar.emit("toolbar-prepare", is_dark);
     }
+}
+
+#[tauri::command]
+fn reveal_toolbar_cmd(app: AppHandle) {
+    reveal_toolbar_window(&app);
 }
 
 fn toggle_clipboard_popup(app: AppHandle) {
@@ -1329,6 +1339,7 @@ pub fn run() {
             copy_edited_screenshot_cmd,
             save_edited_screenshot_cmd,
             hide_toolbar_cmd,
+            reveal_toolbar_cmd,
             toolbar_translate_cmd,
             toolbar_copy_cmd,
             toolbar_paste_cmd,
