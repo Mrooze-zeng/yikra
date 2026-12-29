@@ -151,12 +151,13 @@ fn show_toolbar_near_cursor(app: &AppHandle) {
             mouse_watch::capture_toolbar_anchor(x as i32, y as i32);
         }
         // 不调用 set_focus()，避免抢走浏览器/编辑器输入框的焦点导致无法打字、删除或粘贴
+        let _ = toolbar.set_background_color(Some(tauri::window::Color(0, 0, 0, 0)));
         let _ = toolbar.set_always_on_top(true);
         let _ = toolbar.show();
         #[cfg(target_os = "windows")]
         if let Ok(hwnd) = toolbar.hwnd() {
             use windows_sys::Win32::UI::WindowsAndMessaging::{
-                SetWindowPos, HWND_TOPMOST, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_SHOWWINDOW,
+                SetWindowPos, HWND_TOPMOST, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE,
             };
             unsafe {
                 SetWindowPos(
@@ -166,7 +167,7 @@ fn show_toolbar_near_cursor(app: &AppHandle) {
                     0,
                     0,
                     0,
-                    SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW,
+                    SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE,
                 );
             }
         }
@@ -1214,9 +1215,10 @@ pub fn run() {
 
             let _ = tray_builder.build(app)?;
 
-            // 启动时确保辅助窗口全部隐藏，避免 macOS 下误弹出截图或悬浮窗口
+            // 启动时确保辅助窗口全部隐藏且原生背景透明（避免 Windows WebView2 首帧白底闪烁）
             for label in ["screenshot", "popup", "toolbar", "clipboard_popup"] {
                 if let Some(w) = app.get_webview_window(label) {
+                    let _ = w.set_background_color(Some(tauri::window::Color(0, 0, 0, 0)));
                     let _ = w.hide();
                 }
             }
