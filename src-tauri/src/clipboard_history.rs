@@ -12,7 +12,7 @@ use std::fs;
 use std::hash::{Hash, Hasher};
 use std::io::Cursor;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::Arc;
 use std::thread;
 use std::time::Duration;
@@ -27,12 +27,14 @@ const MAX_IMAGE_PNG_BYTES: usize = 15 * 1024 * 1024;
 /// 全局系统剪贴板监听状态控制器。
 pub struct ClipboardWatchState {
     pub enabled: Arc<AtomicBool>,
+    pub ttl_minutes: Arc<AtomicU64>,
 }
 
 impl Default for ClipboardWatchState {
     fn default() -> Self {
         Self {
             enabled: Arc::new(AtomicBool::new(true)),
+            ttl_minutes: Arc::new(AtomicU64::new(0)),
         }
     }
 }
@@ -40,6 +42,10 @@ impl Default for ClipboardWatchState {
 impl ClipboardWatchState {
     pub fn set_enabled(&self, val: bool) {
         self.enabled.store(val, Ordering::Relaxed);
+    }
+
+    pub fn set_ttl_minutes(&self, minutes: u64) {
+        self.ttl_minutes.store(minutes, Ordering::Relaxed);
     }
 }
 
@@ -83,10 +89,16 @@ fn is_video_path(path: &Path) -> bool {
 
 #[cfg(target_os = "windows")]
 fn read_clipboard_video_files() -> Vec<PathBuf> {
-    use windows_sys::Win32::System::DataExchange::{CloseClipboard, GetClipboardData, OpenClipboard};
+    use windows_sys::Win32::System::DataExchange::{
+        CloseClipboard, GetClipboardData, IsClipboardFormatAvailable, OpenClipboard,
+    };
     use windows_sys::Win32::System::Memory::{GlobalLock, GlobalSize, GlobalUnlock};
 
     const CF_HDROP: u32 = 15;
+    // 无文件列表格式时直接返回，避免无谓 OpenClipboard 抢占锁
+    if unsafe { IsClipboardFormatAvailable(CF_HDROP) == 0 } {
+        return Vec::new();
+    }
     let mut results = Vec::new();
     unsafe {
         if OpenClipboard(std::ptr::null_mut()) == 0 {
@@ -341,6 +353,19 @@ fn hash_bytes(bytes: &[u8]) -> String {
     format!("{:016x}", hasher.finish())
 }
 
+fn trim_and_save_history(app: &AppHandle, items: &mut Vec<ClipboardHistoryItem>) -> bool {
+    while items.len() > MAX_CLIPBOARD_ITEMS {
+        if let Some(removed) = items.pop() {
+            remove_image_file_if_any(app, &removed);
+        }
+    }
+    if save_clipboard_history(app, items).is_ok() {
+        let _ = app.emit("clipboard-history-updated", &*items);
+        return true;
+    }
+    false
+}
+
 fn record_text(app: &AppHandle, raw_text: String) -> bool {
     if !has_visible_text(&raw_text) || raw_text.len() > MAX_TEXT_BYTES {
         return false;
@@ -379,17 +404,7 @@ fn record_text(app: &AppHandle, raw_text: String) -> bool {
         );
     }
 
-    while items.len() > MAX_CLIPBOARD_ITEMS {
-        if let Some(removed) = items.pop() {
-            remove_image_file_if_any(app, &removed);
-        }
-    }
-
-    if save_clipboard_history(app, &items).is_ok() {
-        let _ = app.emit("clipboard-history-updated", &items);
-        return true;
-    }
-    false
+    trim_and_save_history(app, &mut items)
 }
 
 fn record_image(app: &AppHandle, img: ImageData<'_>) -> bool {
@@ -463,17 +478,7 @@ fn record_image(app: &AppHandle, img: ImageData<'_>) -> bool {
         },
     );
 
-    while items.len() > MAX_CLIPBOARD_ITEMS {
-        if let Some(removed) = items.pop() {
-            remove_image_file_if_any(app, &removed);
-        }
-    }
-
-    if save_clipboard_history(app, &items).is_ok() {
-        let _ = app.emit("clipboard-history-updated", &items);
-        return true;
-    }
-    false
+    trim_and_save_history(app, &mut items)
 }
 
 fn record_video_path(app: &AppHandle, path: &Path) -> bool {
@@ -517,17 +522,7 @@ fn record_video_path(app: &AppHandle, path: &Path) -> bool {
         );
     }
 
-    while items.len() > MAX_CLIPBOARD_ITEMS {
-        if let Some(removed) = items.pop() {
-            remove_image_file_if_any(app, &removed);
-        }
-    }
-
-    if save_clipboard_history(app, &items).is_ok() {
-        let _ = app.emit("clipboard-history-updated", &items);
-        return true;
-    }
-    false
+    trim_and_save_history(app, &mut items)
 }
 
 /// 按有效时长（分钟）清理过期剪贴板记录；`ttl_minutes == 0` 表示永久保留。
@@ -630,7 +625,11 @@ pub fn clear_clipboard_history(app: &AppHandle) -> Result<(), String> {
 }
 
 /// 启动零写入系统剪贴板监听线程（与划词取词共享同一把剪贴板锁，避免并发冲突；定期清理过期记录）。
-pub fn start_clipboard_watcher(app: AppHandle, enabled: Arc<AtomicBool>) {
+pub fn start_clipboard_watcher(
+    app: AppHandle,
+    enabled: Arc<AtomicBool>,
+    ttl_minutes: Arc<AtomicU64>,
+) {
     thread::spawn(move || {
         let mut last_seq = clipboard_seq();
         let mut tick_count: u64 = 0;
@@ -639,9 +638,9 @@ pub fn start_clipboard_watcher(app: AppHandle, enabled: Arc<AtomicBool>) {
             thread::sleep(Duration::from_millis(500));
             tick_count = tick_count.wrapping_add(1);
 
-            // 每 15 秒自动清理一次过期剪贴板记录
+            // 每 15 秒自动清理一次过期剪贴板记录（内存中读取 TTL，永久保留时零磁盘 I/O）
             if tick_count % 30 == 0 {
-                let ttl = crate::config::load_config(&app).clipboard_ttl_minutes;
+                let ttl = ttl_minutes.load(Ordering::Relaxed);
                 if ttl > 0 {
                     let _ = prune_expired_items(&app, ttl);
                 }

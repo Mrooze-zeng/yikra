@@ -692,6 +692,7 @@ fn update_config(
     register_shortcuts(&app, &config)?;
     watch.set_enabled(config.auto_selection_toolbar);
     clip_watch.set_enabled(config.enable_clipboard_history);
+    clip_watch.set_ttl_minutes(config.clipboard_ttl_minutes);
 
     let autolaunch = app.autolaunch();
     if config.autostart {
@@ -1247,9 +1248,11 @@ pub fn run() {
 
             let clip_watch_state = app.state::<ClipboardWatchState>();
             clip_watch_state.set_enabled(cfg.enable_clipboard_history);
+            clip_watch_state.set_ttl_minutes(cfg.clipboard_ttl_minutes);
             start_clipboard_watcher(
                 handle.clone(),
                 clip_watch_state.enabled.clone(),
+                clip_watch_state.ttl_minutes.clone(),
             );
 
             // 构建系统托盘
