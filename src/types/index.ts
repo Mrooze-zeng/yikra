@@ -80,6 +80,10 @@ export interface CapturedScreen {
   dataUrl: string;
   width: number;
   height: number;
+  mode?: "screenshot" | "record";
+  originX?: number;
+  originY?: number;
+  scaleFactor?: number;
   isSwitch?: boolean;
   targetX?: number;
   targetY?: number;

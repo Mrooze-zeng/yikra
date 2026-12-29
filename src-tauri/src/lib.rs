@@ -481,6 +481,10 @@ fn xcap_cursor_for_bounds(
 }
 
 fn trigger_screenshot(app: AppHandle) {
+    trigger_screenshot_with_mode(app, "screenshot");
+}
+
+fn trigger_screenshot_with_mode(app: AppHandle, mode: &'static str) {
     let state = app.state::<ScreenshotState>();
     let epoch = state.session_epoch.fetch_add(1, Ordering::Relaxed) + 1;
     state.locked.store(false, Ordering::Relaxed);
@@ -513,7 +517,21 @@ fn trigger_screenshot(app: AppHandle) {
                 }
                 let _ = win.show();
                 let _ = win.set_focus();
-                let _ = win.emit("screenshot-captured", captured);
+                let (origin_x, origin_y, scale_factor) = target_bounds
+                    .map(|(mx, my, _, _, s)| (mx as i32, my as i32, s))
+                    .unwrap_or((0, 0, 1.0));
+                let _ = win.emit(
+                    "screenshot-captured",
+                    serde_json::json!({
+                        "dataUrl": captured.data_url,
+                        "width": captured.width,
+                        "height": captured.height,
+                        "mode": mode,
+                        "originX": origin_x,
+                        "originY": origin_y,
+                        "scaleFactor": scale_factor,
+                    }),
+                );
 
                 // 未开始框选前，随鼠标跨屏自动切换并重截目标显示器
                 let initial_key = target_bounds
@@ -575,6 +593,10 @@ fn trigger_screenshot(app: AppHandle) {
                                 "dataUrl": next_captured.data_url,
                                 "width": next_captured.width,
                                 "height": next_captured.height,
+                                "mode": mode,
+                                "originX": key.0,
+                                "originY": key.1,
+                                "scaleFactor": bounds.4,
                                 "isSwitch": true,
                                 "targetX": key.0,
                                 "targetY": key.1,
@@ -669,25 +691,66 @@ fn register_shortcuts(app: &AppHandle, cfg: &AppConfig) -> Result<(), String> {
     Ok(())
 }
 
+fn show_recording_bar(app: &AppHandle) {
+    if let Some(win) = app.get_webview_window("recording_bar") {
+        let _ = win.show();
+        let _ = win.set_always_on_top(true);
+        return;
+    }
+
+    let mut builder = tauri::WebviewWindowBuilder::new(
+        app,
+        "recording_bar",
+        tauri::WebviewUrl::App("index.html".into()),
+    )
+    .title("录屏控制")
+    .inner_size(200.0, 48.0)
+    .resizable(false)
+    .decorations(false)
+    .transparent(true)
+    .always_on_top(true)
+    .skip_taskbar(true)
+    .shadow(false);
+
+    if let Ok(Some(monitor)) = app.primary_monitor() {
+        let scale = monitor.scale_factor();
+        let logical_w = monitor.size().width as f64 / scale;
+        let x = ((logical_w - 200.0) / 2.0).max(0.0);
+        let y = 18.0;
+        builder = builder.position(x, y);
+    }
+
+    let _ = builder.build();
+}
+
+fn hide_recording_bar(app: &AppHandle) {
+    if let Some(win) = app.get_webview_window("recording_bar") {
+        let _ = win.hide();
+    }
+}
+
 fn toggle_screen_recording(app: AppHandle) {
-    std::thread::spawn(move || {
-        let state = app.state::<ScreenRecorderState>();
-        let is_active = get_recording_status(&state).recording;
-        if is_active {
-            match stop_screen_recording(&app, &state) {
+    let state = app.state::<ScreenRecorderState>();
+    let is_active = get_recording_status(&state).recording;
+    if is_active {
+        let app_stop = app.clone();
+        std::thread::spawn(move || {
+            let st = app_stop.state::<ScreenRecorderState>();
+            match stop_screen_recording(&app_stop, &st) {
                 Ok(path) => {
-                    let _ = app.emit("recording-saved", path);
+                    hide_recording_bar(&app_stop);
+                    let _ = app_stop.emit("recording-saved", path);
                 }
                 Err(err) => {
-                    show_main_window(&app);
-                    let _ = app.emit("recording-error", err);
+                    hide_recording_bar(&app_stop);
+                    show_main_window(&app_stop);
+                    let _ = app_stop.emit("recording-error", err);
                 }
             }
-        } else if let Err(err) = start_screen_recording(&app, &state, None) {
-            show_main_window(&app);
-            let _ = app.emit("recording-error", err);
-        }
-    });
+        });
+    } else {
+        trigger_screenshot_with_mode(app, "record");
+    }
 }
 
 fn format_shortcut_for_menu(shortcut: &str) -> String {
@@ -1268,6 +1331,11 @@ fn get_recording_status_cmd(state: State<'_, ScreenRecorderState>) -> RecordingS
 }
 
 #[tauri::command]
+fn start_record_overlay_cmd(app: AppHandle) {
+    trigger_screenshot_with_mode(app, "record");
+}
+
+#[tauri::command]
 fn start_recording_cmd(
     app: AppHandle,
     state: State<'_, ScreenRecorderState>,
@@ -1280,11 +1348,14 @@ fn start_recording_cmd(
         (Some(x), Some(y), Some(w), Some(h)) if w >= 16 && h >= 16 => Some((x, y, w, h)),
         _ => None,
     };
-    start_screen_recording(&app, &state, region)
+    let status = start_screen_recording(&app, &state, region)?;
+    show_recording_bar(&app);
+    Ok(status)
 }
 
 #[tauri::command]
 fn stop_recording_cmd(app: AppHandle, state: State<'_, ScreenRecorderState>) -> Result<String, String> {
+    hide_recording_bar(&app);
     stop_screen_recording(&app, &state)
 }
 
@@ -1506,6 +1577,7 @@ pub fn run() {
             open_external_url_cmd,
             trigger_selection_from_ui,
             get_recording_status_cmd,
+            start_record_overlay_cmd,
             start_recording_cmd,
             stop_recording_cmd,
         ])

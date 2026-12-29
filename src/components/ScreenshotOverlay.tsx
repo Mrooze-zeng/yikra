@@ -7,6 +7,7 @@ import {
   Circle,
   Copy,
   Download,
+  Film,
   Grid3x3,
   Languages,
   Move,
@@ -39,6 +40,7 @@ const STROKE_SIZES = [
 export default function ScreenshotOverlay() {
   const { t } = useI18n();
   const [screen, setScreen] = useState<CapturedScreen | null>(null);
+  const [overlayMode, setOverlayMode] = useState<"screenshot" | "record">("screenshot");
   const [phase, setPhase] = useState<"select" | "edit">("select");
   const [selecting, setSelecting] = useState(false);
   const [draggingMove, setDraggingMove] = useState(false);
@@ -200,6 +202,7 @@ export default function ScreenshotOverlay() {
       }
 
       resetAll();
+      setOverlayMode(payload.mode === "record" ? "record" : "screenshot");
       setScreen(payload);
       const img = new Image();
       img.onload = () => {
@@ -547,6 +550,35 @@ export default function ScreenshotOverlay() {
     return canvasRef.current ? canvasRef.current.toDataURL("image/png") : "";
   };
 
+  const handleStartRecordAction = async (fullScreen: boolean) => {
+    const activeRect = rectRef.current;
+    const activeScreen = screen;
+    let params: { x: number | null; y: number | null; width: number | null; height: number | null } = {
+      x: null,
+      y: null,
+      width: null,
+      height: null,
+    };
+    if (!fullScreen && activeRect && activeScreen) {
+      const scale = activeScreen.scaleFactor ?? window.devicePixelRatio ?? 1;
+      const ox = activeScreen.originX ?? 0;
+      const oy = activeScreen.originY ?? 0;
+      params = {
+        x: Math.round(ox + activeRect.x * scale),
+        y: Math.round(oy + activeRect.y * scale),
+        width: Math.max(16, Math.round(activeRect.w * scale)),
+        height: Math.max(16, Math.round(activeRect.h * scale)),
+      };
+    }
+    resetAll();
+    try {
+      await invoke("cancel_screenshot_cmd");
+      await invoke("start_recording_cmd", params);
+    } catch (err) {
+      showTempNotice(`启动录屏失败：${err}`);
+    }
+  };
+
   const handleTranslateAction = async () => {
     const dataUrl = exportDataUrl();
     if (!dataUrl) return;
@@ -716,7 +748,54 @@ export default function ScreenshotOverlay() {
       )}
 
       {/* 编辑态深色毛玻璃工具条 */}
-      {phase === "edit" && rect && (
+      {phase === "edit" && rect && overlayMode === "record" && (
+        <div
+          style={toolbarStyle}
+          onMouseDown={(e) => e.stopPropagation()}
+          className="fixed z-20 flex flex-wrap items-center gap-1.5 rounded-xl border border-white/15 bg-[#18181b]/95 px-2.5 py-1.5 text-white shadow-2xl backdrop-blur-md"
+        >
+          <span className="px-1.5 font-mono text-[11px] text-neutral-300">
+            {Math.round(rect.w)} × {Math.round(rect.h)}
+          </span>
+          <div className="mx-0.5 h-4 w-px bg-white/15" />
+          <button
+            type="button"
+            onClick={() => handleStartRecordAction(false)}
+            title="录制所选区域"
+            className="flex h-8 items-center gap-1.5 rounded-lg bg-rose-500 px-3 text-xs font-medium text-white transition hover:bg-rose-600"
+          >
+            <Film className="h-3.5 w-3.5" />
+            开始录屏
+          </button>
+          <button
+            type="button"
+            onClick={() => handleStartRecordAction(true)}
+            title="录制全屏"
+            className="flex h-8 items-center gap-1 rounded-lg bg-white/10 px-2.5 text-xs font-medium text-white transition hover:bg-white/20"
+          >
+            全屏录制
+          </button>
+          <button
+            type="button"
+            onClick={handleReselect}
+            title={t("ss_reselect_tip")}
+            className="flex h-8 items-center gap-1 rounded-lg px-2 text-xs font-medium text-neutral-300 transition hover:bg-white/10 hover:text-white"
+          >
+            <RotateCcw className="h-3.5 w-3.5" />
+            {t("ss_reselect")}
+          </button>
+          <button
+            type="button"
+            onClick={handleCancel}
+            title="取消 (Esc)"
+            className="flex h-8 w-8 items-center justify-center rounded-lg text-neutral-400 transition hover:bg-rose-500/20 hover:text-rose-400"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+      )}
+
+      {phase === "edit" && rect && overlayMode === "screenshot" && (
         <div
           style={toolbarStyle}
           onMouseDown={(e) => e.stopPropagation()}
@@ -823,6 +902,15 @@ export default function ScreenshotOverlay() {
           >
             <Copy className="h-3.5 w-3.5" />
             {t("ss_copy")}
+          </button>
+          <button
+            type="button"
+            onClick={() => handleStartRecordAction(false)}
+            title="录制所选区域"
+            className="flex h-8 items-center gap-1 rounded-lg bg-rose-500/90 px-2.5 text-xs font-medium text-white transition hover:bg-rose-600"
+          >
+            <Film className="h-3.5 w-3.5" />
+            录屏
           </button>
           <button
             type="button"

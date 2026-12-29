@@ -5,6 +5,7 @@ import SelectionToolbar from "./components/SelectionToolbar";
 import TranslatorPopup from "./components/TranslatorPopup";
 import ScreenshotOverlay from "./components/ScreenshotOverlay";
 import ClipboardPopup from "./components/ClipboardPopup";
+import RecordingBar from "./components/RecordingBar";
 import { useThemeSync } from "./hooks/useTheme";
 
 function initialWindowLabel(): string {
@@ -64,6 +65,10 @@ export default function App() {
 
   if (windowLabel === "screenshot") {
     return <ScreenshotOverlay />;
+  }
+
+  if (windowLabel === "recording_bar") {
+    return <RecordingBar />;
   }
 
   return <MainWindow />;

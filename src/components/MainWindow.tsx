@@ -317,12 +317,7 @@ export default function MainWindow() {
         const savedPath = await invoke<string>("stop_recording_cmd");
         showRecordingToast("success", `录屏已保存并加入剪贴板视频历史：${savedPath}`);
       } else {
-        await invoke("start_recording_cmd", {
-          x: null,
-          y: null,
-          width: null,
-          height: null,
-        });
+        await invoke("start_record_overlay_cmd");
       }
     } catch (err) {
       showRecordingToast("error", String(err));
