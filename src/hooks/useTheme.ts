@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useLayoutEffect } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { AppConfig, ThemeMode } from "../types";
@@ -16,7 +16,7 @@ export function applyTheme(mode: ThemeMode) {
  * 在所有窗口中初始化并实时同步主题（支持跟随系统自动切换）。
  */
 export function useThemeSync() {
-  useEffect(() => {
+  useLayoutEffect(() => {
     let currentMode: ThemeMode = "system";
 
     // 支持 URL 参数预览（如 ?theme=dark / ?theme=light），不影响桌面端正常运行
@@ -84,10 +84,17 @@ export function useThemeSync() {
         }
       }
     };
+    const handleVisibility = () => {
+      if (document.visibilityState === "visible") {
+        applyTheme(currentMode);
+      }
+    };
+    document.addEventListener("visibilitychange", handleVisibility);
     window.addEventListener("storage", handleStorage);
 
     return () => {
       media.removeEventListener("change", handleMediaChange);
+      document.removeEventListener("visibilitychange", handleVisibility);
       window.removeEventListener("storage", handleStorage);
       if (unlisten) unlisten();
     };

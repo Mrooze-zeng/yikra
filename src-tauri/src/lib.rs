@@ -150,6 +150,14 @@ fn show_toolbar_near_cursor(app: &AppHandle) {
             let _ = toolbar.set_position(PhysicalPosition::new(x as i32, y as i32));
             mouse_watch::capture_toolbar_anchor(x as i32, y as i32);
         }
+        // 在显示前同步注入当前主题 class，防止隐藏态 WebView2 首帧先画白色再切黑色
+        let theme_mode = load_config(app).theme;
+        let js = match theme_mode.as_str() {
+            "dark" => "document.documentElement.classList.add('dark');".to_string(),
+            "light" => "document.documentElement.classList.remove('dark');".to_string(),
+            _ => "document.documentElement.classList.toggle('dark', window.matchMedia('(prefers-color-scheme: dark)').matches);".to_string(),
+        };
+        let _ = toolbar.eval(&js);
         // 不调用 set_focus()，避免抢走浏览器/编辑器输入框的焦点导致无法打字、删除或粘贴
         let _ = toolbar.set_background_color(Some(tauri::window::Color(0, 0, 0, 0)));
         let _ = toolbar.set_always_on_top(true);

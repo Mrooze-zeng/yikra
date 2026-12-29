@@ -44,7 +44,7 @@ export default function SelectionToolbar() {
   return (
     <div className="flex h-full w-full items-center justify-center bg-transparent select-none">
       {/* 胶囊贴合整个透明窗口，且不抢焦点（无多余焦点环） */}
-      <div className="flex h-full w-full items-center justify-center gap-1 rounded-[12px] border border-black/[0.12] bg-white/95 px-1.5 dark:border-white/15 dark:bg-[#1c1c1e]/95">
+      <div className="flex h-full w-full items-center justify-center gap-1 rounded-[12px] border border-black/[0.12] bg-white/95 px-1.5 transition-none dark:border-white/15 dark:bg-[#1c1c1e]/95">
         <button
           onClick={handleTranslate}
           title={t("toolbar_translate")}
