@@ -692,39 +692,53 @@ fn register_shortcuts(app: &AppHandle, cfg: &AppConfig) -> Result<(), String> {
 }
 
 fn show_recording_bar(app: &AppHandle) {
-    if let Some(win) = app.get_webview_window("recording_bar") {
-        let _ = win.show();
-        let _ = win.set_always_on_top(true);
+    let Some(win) = app.get_webview_window("recording_bar") else {
         return;
-    }
-
-    let mut builder = tauri::WebviewWindowBuilder::new(
-        app,
-        "recording_bar",
-        tauri::WebviewUrl::App("index.html".into()),
-    )
-    .title("录屏控制")
-    .inner_size(200.0, 48.0)
-    .resizable(false)
-    .decorations(false)
-    .transparent(true)
-    .always_on_top(true)
-    .skip_taskbar(true)
-    .shadow(false);
-
+    };
+    let _ = win.set_decorations(false);
+    let _ = win.set_always_on_top(true);
+    let _ = win.set_size(tauri::LogicalSize::new(220.0, 52.0));
     if let Ok(Some(monitor)) = app.primary_monitor() {
         let scale = monitor.scale_factor();
-        let logical_w = monitor.size().width as f64 / scale;
-        let x = ((logical_w - 200.0) / 2.0).max(0.0);
-        let y = 18.0;
-        builder = builder.position(x, y);
+        let pos = monitor.position();
+        let bar_w = (220.0 * scale).round() as i32;
+        let x = pos.x + ((monitor.size().width as i32 - bar_w) / 2).max(0);
+        let y = pos.y + (20.0 * scale).round() as i32;
+        let _ = win.set_position(PhysicalPosition::new(x, y));
     }
-
-    let _ = builder.build();
+    let _ = win.show();
+    let _ = win.set_always_on_top(true);
 }
 
 fn hide_recording_bar(app: &AppHandle) {
     if let Some(win) = app.get_webview_window("recording_bar") {
+        let _ = win.hide();
+    }
+}
+
+fn show_recording_frame(app: &AppHandle, region: Option<(i32, i32, u32, u32)>) {
+    let Some((x, y, w, h)) = region else {
+        hide_recording_frame(app);
+        return;
+    };
+    let Some(win) = app.get_webview_window("recording_frame") else {
+        return;
+    };
+    const PAD: i32 = 2;
+    let _ = win.set_decorations(false);
+    let _ = win.set_always_on_top(true);
+    let _ = win.set_ignore_cursor_events(true);
+    let _ = win.set_position(PhysicalPosition::new(x - PAD, y - PAD));
+    let _ = win.set_size(tauri::PhysicalSize::new(
+        w.saturating_add((PAD * 2) as u32),
+        h.saturating_add((PAD * 2) as u32),
+    ));
+    let _ = win.show();
+    let _ = win.set_always_on_top(true);
+}
+
+fn hide_recording_frame(app: &AppHandle) {
+    if let Some(win) = app.get_webview_window("recording_frame") {
         let _ = win.hide();
     }
 }
@@ -739,10 +753,12 @@ fn toggle_screen_recording(app: AppHandle) {
             match stop_screen_recording(&app_stop, &st) {
                 Ok(path) => {
                     hide_recording_bar(&app_stop);
+                    hide_recording_frame(&app_stop);
                     let _ = app_stop.emit("recording-saved", path);
                 }
                 Err(err) => {
                     hide_recording_bar(&app_stop);
+                    hide_recording_frame(&app_stop);
                     show_main_window(&app_stop);
                     let _ = app_stop.emit("recording-error", err);
                 }
@@ -1326,6 +1342,36 @@ fn open_external_url_cmd(url: String) -> Result<(), String> {
 }
 
 #[tauri::command]
+fn open_local_file_cmd(path: String) -> Result<(), String> {
+    let trimmed = path.trim();
+    if trimmed.is_empty() || !std::path::Path::new(trimmed).exists() {
+        return Err("文件不存在或已被移动".to_string());
+    }
+    #[cfg(target_os = "windows")]
+    {
+        std::process::Command::new("explorer")
+            .arg(trimmed)
+            .spawn()
+            .map_err(|e| format!("打开文件失败: {e}"))?;
+    }
+    #[cfg(target_os = "macos")]
+    {
+        std::process::Command::new("open")
+            .arg(trimmed)
+            .spawn()
+            .map_err(|e| format!("打开文件失败: {e}"))?;
+    }
+    #[cfg(not(any(target_os = "windows", target_os = "macos")))]
+    {
+        std::process::Command::new("xdg-open")
+            .arg(trimmed)
+            .spawn()
+            .map_err(|e| format!("打开文件失败: {e}"))?;
+    }
+    Ok(())
+}
+
+#[tauri::command]
 fn get_recording_status_cmd(state: State<'_, ScreenRecorderState>) -> RecordingStatus {
     get_recording_status(&state)
 }
@@ -1349,6 +1395,7 @@ fn start_recording_cmd(
         _ => None,
     };
     let status = start_screen_recording(&app, &state, region)?;
+    show_recording_frame(&app, region);
     show_recording_bar(&app);
     Ok(status)
 }
@@ -1356,6 +1403,7 @@ fn start_recording_cmd(
 #[tauri::command]
 fn stop_recording_cmd(app: AppHandle, state: State<'_, ScreenRecorderState>) -> Result<String, String> {
     hide_recording_bar(&app);
+    hide_recording_frame(&app);
     stop_screen_recording(&app, &state)
 }
 
@@ -1575,6 +1623,7 @@ pub fn run() {
             open_windows_lang_settings_cmd,
             open_macos_permission_settings_cmd,
             open_external_url_cmd,
+            open_local_file_cmd,
             trigger_selection_from_ui,
             get_recording_status_cmd,
             start_record_overlay_cmd,

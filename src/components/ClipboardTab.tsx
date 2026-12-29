@@ -1,15 +1,17 @@
 import { useMemo, useState } from "react";
-import { invoke } from "@tauri-apps/api/core";
+import { convertFileSrc, invoke } from "@tauri-apps/api/core";
 import {
   Check,
   ClipboardList,
   Copy,
+  ExternalLink,
   Film,
   Languages,
   Pause,
   Play,
   Search,
   Trash2,
+  X,
 } from "lucide-react";
 import { ClipboardHistoryItem } from "../types";
 import { useI18n } from "../i18n";
@@ -40,6 +42,7 @@ export default function ClipboardTab({
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<ClipboardFilter>("all");
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [previewVideo, setPreviewVideo] = useState<ClipboardHistoryItem | null>(null);
 
   const filteredItems = useMemo(
     () => filterClipboardItems(items, filter, query),
@@ -166,6 +169,28 @@ export default function ClipboardTab({
                 </div>
 
                 <div className="flex items-center gap-1">
+                  {item.kind === "video" && item.videoPath && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => setPreviewVideo(item)}
+                        className="rounded-lg p-1 text-slate-400 hover:bg-violet-50 hover:text-violet-600 dark:hover:bg-violet-500/20 dark:hover:text-violet-300"
+                        title="预览视频"
+                      >
+                        <Play className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          invoke("open_local_file_cmd", { path: item.videoPath }).catch(() => {})
+                        }
+                        className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-indigo-600 dark:hover:bg-white/10"
+                        title="使用系统播放器打开"
+                      >
+                        <ExternalLink className="h-3.5 w-3.5" />
+                      </button>
+                    </>
+                  )}
                   {item.kind === "text" && (
                     <button
                       type="button"
@@ -204,22 +229,27 @@ export default function ClipboardTab({
                   {item.text}
                 </p>
               ) : item.kind === "video" ? (
-                <div
-                  className="flex items-center gap-3 rounded-xl border border-slate-200/80 bg-slate-50 px-3 py-2.5 dark:border-white/10 dark:bg-[#111113]"
+                <button
+                  type="button"
+                  onClick={() => item.videoPath && setPreviewVideo(item)}
+                  className="flex w-full items-center gap-3 rounded-xl border border-slate-200/80 bg-slate-50 px-3 py-2.5 text-left transition hover:border-violet-300 hover:bg-violet-50/40 dark:border-white/10 dark:bg-[#111113] dark:hover:border-violet-500/40 dark:hover:bg-violet-500/10"
                   title={item.videoPath}
                 >
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-violet-500/15 text-violet-600 dark:text-violet-300">
+                  <div className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-violet-500/15 text-violet-600 dark:text-violet-300">
                     <Film className="h-5 w-5" />
+                    <span className="absolute -bottom-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-violet-600 text-white shadow">
+                      <Play className="h-2.5 w-2.5 fill-current" />
+                    </span>
                   </div>
                   <div className="min-w-0 flex-1">
                     <div className="truncate text-sm font-medium text-slate-800 dark:text-neutral-100">
                       {item.fileName || item.videoPath}
                     </div>
                     <div className="truncate text-[11px] text-slate-400 dark:text-neutral-500">
-                      {item.videoPath}
+                      点击预览 · {item.videoPath}
                     </div>
                   </div>
-                </div>
+                </button>
               ) : (
                 <ClipboardThumb id={item.id} alt={`${item.width}x${item.height}`} variant="tab" />
               )}
@@ -227,6 +257,58 @@ export default function ClipboardTab({
           ))
         )}
       </div>
+
+      {previewVideo && previewVideo.videoPath && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-6 backdrop-blur-sm"
+          onClick={() => setPreviewVideo(null)}
+        >
+          <div
+            className="flex w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-white/15 bg-[#18181b] text-white shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between gap-3 border-b border-white/10 px-4 py-3">
+              <div className="min-w-0">
+                <div className="truncate text-sm font-medium">
+                  {previewVideo.fileName || previewVideo.videoPath}
+                </div>
+                <div className="truncate text-[11px] text-neutral-400">
+                  {formatBytes(previewVideo.fileSizeBytes)} · {previewVideo.videoPath}
+                </div>
+              </div>
+              <div className="flex shrink-0 items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() =>
+                    invoke("open_local_file_cmd", { path: previewVideo.videoPath }).catch(() => {})
+                  }
+                  className="flex items-center gap-1 rounded-lg bg-white/10 px-2.5 py-1.5 text-xs font-medium text-white transition hover:bg-white/20"
+                >
+                  <ExternalLink className="h-3.5 w-3.5" />
+                  系统打开
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPreviewVideo(null)}
+                  className="flex h-8 w-8 items-center justify-center rounded-lg text-neutral-400 transition hover:bg-white/10 hover:text-white"
+                  title="关闭"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+            <div className="flex items-center justify-center bg-black">
+              <video
+                src={convertFileSrc(previewVideo.videoPath)}
+                controls
+                autoPlay
+                playsInline
+                className="max-h-[70vh] w-full outline-none"
+              />
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

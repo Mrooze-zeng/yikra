@@ -76,7 +76,22 @@
       <section id="cl-list" class="cl-list" aria-label="版本更新记录">
         <article class="cl-card">
           <div class="cl-head">
-            <div class="cl-ver">v0.2.57 <span class="cl-tag-latest">Latest</span></div>
+            <div class="cl-ver">v0.2.58 <span class="cl-tag-latest">Latest</span></div>
+            <span class="cl-date">2026-12-29</span>
+          </div>
+          <ul class="cl-body">
+            <li>录屏体验全面对齐截图：按 <code>Alt+R</code> 或侧边栏按钮进入跨屏暗色框选遮罩，弹出录屏专用工具栏（尺寸 · <strong>开始录屏</strong> · <strong>全屏录制</strong> · 重选 · 取消）；截图工具栏同步新增 <strong>录屏</strong> 按钮。</li>
+            <li>录制期间保留<strong>持久红色虚线选区边框</strong>（<code>recording_frame</code>，外扩 2px 不进视频画面、鼠标完全穿透）与顶部置顶可拖拽控制条（<code>recording_bar</code>，修复权限与预声明，稳定显示与停止）。</li>
+            <li>剪贴板视频历史新增<strong>应用内 HTML5 视频预览弹窗</strong>（<code>assetProtocol</code> + <code>media-src</code>）与「系统打开」快捷按钮。</li>
+          </ul>
+          <div class="cl-links">
+            <a class="cl-link" href="https://github.com/Mrooze-zeng/yikra/releases/tag/v0.2.58" target="_blank" rel="noopener">查看 Release</a>
+          </div>
+        </article>
+
+        <article class="cl-card">
+          <div class="cl-head">
+            <div class="cl-ver">v0.2.57</div>
             <span class="cl-date">2026-12-29</span>
           </div>
           <ul class="cl-body">
@@ -184,6 +199,11 @@
         const MIRROR = "https://gh-proxy.com/";
 
         const CURATED_NOTES = {
+          "v0.2.58": [
+            "录屏体验全面对齐截图：支持跨屏暗色框选遮罩与录屏专用工具栏（尺寸 · 开始录屏 · 全屏录制 · 重选 · 取消），截图工具栏同步新增录屏按钮。",
+            "录制期间保留持久红色虚线选区边框（外扩 2px 不进视频画面、鼠标完全穿透）与顶部置顶可拖拽控制条（修复权限与预声明）。",
+            "剪贴板视频历史新增应用内 HTML5 视频预览弹窗与系统播放器打开按钮。",
+          ],
           "v0.2.57": [
             "Windows 端屏幕录制改用零依赖原生接口（Win32 GDI BitBlt + MediaFoundation IMFSinkWriter）直出 H.264 .mp4，无需安装 ffmpeg。",
             "新增可配置的屏幕录制全局快捷键（默认 Alt+R），偏好设置支持自定义录制与一键重置，侧边栏按钮同步显示快捷键徽标。",

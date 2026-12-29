@@ -71,5 +71,13 @@ export default function App() {
     return <RecordingBar />;
   }
 
+  if (windowLabel === "recording_frame") {
+    return (
+      <div className="pointer-events-none h-screen w-screen bg-transparent">
+        <div className="h-full w-full rounded-[4px] border-2 border-dashed border-rose-500 shadow-[0_0_0_1px_rgba(255,255,255,0.45)]" />
+      </div>
+    );
+  }
+
   return <MainWindow />;
 }
