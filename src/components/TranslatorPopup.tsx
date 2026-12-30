@@ -243,7 +243,7 @@ export default function TranslatorPopup() {
       {/* 顶部标题栏（可拖拽） */}
       <header
         data-tauri-drag-region
-        className="flex items-center justify-between px-3 py-2 cursor-move"
+        className="flex shrink-0 items-center justify-between px-3 py-2 cursor-move"
       >
         <button
           onClick={handleTogglePin}
@@ -275,9 +275,9 @@ export default function TranslatorPopup() {
         </div>
       </header>
 
-      <div className="flex flex-1 flex-col gap-2.5 overflow-y-auto px-3 pb-3">
+      <div className="flex min-h-0 flex-1 flex-col gap-2.5 overflow-hidden px-3 pb-3">
         {/* 可编辑原文输入卡片 */}
-        <section className="flex flex-col rounded-xl border border-black/10 bg-neutral-50 p-2.5 dark:border-white/10 dark:bg-[#1b1b1e]">
+        <section className="flex shrink-0 flex-col rounded-xl border border-black/10 bg-neutral-50 p-2.5 dark:border-white/10 dark:bg-[#1b1b1e]">
           <textarea
             value={draftText}
             onChange={(e) => setDraftText(e.target.value)}
@@ -394,7 +394,7 @@ export default function TranslatorPopup() {
 
         {/* 翻译结果卡片 / 回复建议卡片 */}
         {replyState ? (
-          <section className="flex flex-1 flex-col overflow-hidden rounded-xl border border-black/10 bg-neutral-50 dark:border-white/10 dark:bg-[#1b1b1e]">
+          <section className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-black/10 bg-neutral-50 dark:border-white/10 dark:bg-[#1b1b1e]">
             <div className="flex items-center justify-between border-b border-black/5 px-3 py-2 text-xs dark:border-white/5">
               <div className="flex items-center gap-1.5 font-medium text-neutral-700 dark:text-neutral-200">
                 <MessageSquareReply className="h-3.5 w-3.5 text-indigo-500" />
@@ -409,7 +409,7 @@ export default function TranslatorPopup() {
                 <Loader2 className="h-3.5 w-3.5 animate-spin text-amber-500" />
               )}
             </div>
-            <div className="flex-1 space-y-3 overflow-y-auto px-3 py-2.5 text-xs leading-relaxed">
+            <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-3 py-2.5 text-xs leading-relaxed">
               {replyState.loading ? (
                 <div className="py-6 text-center text-neutral-500 dark:text-neutral-400">
                   正在分析对方意思并生成回复建议…
@@ -476,10 +476,10 @@ export default function TranslatorPopup() {
             </div>
           </section>
         ) : (
-        <section className="flex flex-1 flex-col overflow-hidden rounded-xl border border-black/10 bg-neutral-50 dark:border-white/10 dark:bg-[#1b1b1e]">
+        <section className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-black/10 bg-neutral-50 dark:border-white/10 dark:bg-[#1b1b1e]">
           <button
             onClick={() => setResultExpanded((prev) => !prev)}
-            className="flex items-center justify-between px-3 py-2 text-xs hover:bg-black/5 dark:hover:bg-white/5 transition"
+            className="flex shrink-0 items-center justify-between px-3 py-2 text-xs hover:bg-black/5 dark:hover:bg-white/5 transition"
           >
             <div className="flex items-center gap-2">
               <BrandLogo className="h-5 w-5 shrink-0 rounded-md" />
@@ -504,7 +504,8 @@ export default function TranslatorPopup() {
           </button>
 
           {resultExpanded && (
-            <div className="flex flex-1 flex-col justify-between border-t border-black/5 px-3 py-2.5 dark:border-white/5">
+            <div className="flex min-h-0 flex-1 flex-col justify-between overflow-hidden border-t border-black/5 px-3 py-2.5 dark:border-white/5">
+              <div className="min-h-0 flex-1 overflow-y-auto pr-1">
               {payload.loading ? (
                 <div className="py-4 text-xs text-neutral-500 dark:text-neutral-400">
                   {payload.mode === "screenshot"
@@ -548,8 +549,9 @@ export default function TranslatorPopup() {
                   {payload.translatedText || t("popup_empty")}
                 </div>
               )}
+              </div>
 
-              <div className="mt-3 flex items-center justify-between">
+              <div className="mt-2.5 flex shrink-0 items-center justify-between pt-1">
                 <div className="flex items-center gap-1">
                   {payload.translatedText && (
                     <>

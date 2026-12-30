@@ -76,7 +76,21 @@
       <section id="cl-list" class="cl-list" aria-label="版本更新记录">
         <article class="cl-card">
           <div class="cl-head">
-            <div class="cl-ver">v0.2.69 <span class="cl-tag-latest">Latest</span></div>
+            <div class="cl-ver">v0.2.70 <span class="cl-tag-latest">Latest</span></div>
+            <span class="cl-date">2026-12-30</span>
+          </div>
+          <ul class="cl-body">
+            <li>修复翻译弹窗中<strong>译文或回复建议过长时无法滚动、底部操作栏被遮挡</strong>的 Flexbox 高度问题。</li>
+            <li>译文区与回复建议区独立平滑滚动，底部复制/朗读/切换引擎工具栏始终固定可见。</li>
+          </ul>
+          <div class="cl-links">
+            <a class="cl-link" href="https://github.com/Mrooze-zeng/yikra/releases/tag/v0.2.70" target="_blank" rel="noopener">查看 Release</a>
+          </div>
+        </article>
+
+        <article class="cl-card">
+          <div class="cl-head">
+            <div class="cl-ver">v0.2.69</div>
             <span class="cl-date">2026-12-30</span>
           </div>
           <ul class="cl-body">
@@ -364,6 +378,10 @@
         const MIRROR = "https://gh-proxy.com/";
 
         const CURATED_NOTES = {
+          "v0.2.70": [
+            "修复翻译弹窗中译文或回复建议过长时无法滚动、底部操作栏被遮挡的 Flexbox 高度问题。",
+            "译文区与回复建议区独立平滑滚动，底部复制/朗读/切换引擎工具栏始终固定可见。",
+          ],
           "v0.2.69": [
             "修复 MyMemory Free 翻译长文本（超过 500 字符）时把英文报错 QUERY LENGTH LIMIT EXCEEDED 当成译文展示的问题。",
             "translate_mymemory 新增按换行/句号/空格智能分段翻译（每段 ≤ 450 字符），并拦截 HTTP 200 错误文本自动回退至 Edge / Google 引擎。",
