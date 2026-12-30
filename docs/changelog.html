@@ -76,7 +76,20 @@
       <section id="cl-list" class="cl-list" aria-label="版本更新记录">
         <article class="cl-card">
           <div class="cl-head">
-            <div class="cl-ver">v0.2.71 <span class="cl-tag-latest">Latest</span></div>
+            <div class="cl-ver">v0.2.72 <span class="cl-tag-latest">Latest</span></div>
+            <span class="cl-date">2026-12-30</span>
+          </div>
+          <ul class="cl-body">
+            <li>强化「回复建议」语言约束：<code>summary</code> 与 <code>usageNotes</code> 保留中文方便理解，<strong>3 条回复建议严格使用原文原始语言</strong>（英文回英文、日文回日文、韩文回韩文等），严禁被小模型误翻为中文。</li>
+          </ul>
+          <div class="cl-links">
+            <a class="cl-link" href="https://github.com/Mrooze-zeng/yikra/releases/tag/v0.2.72" target="_blank" rel="noopener">查看 Release</a>
+          </div>
+        </article>
+
+        <article class="cl-card">
+          <div class="cl-head">
+            <div class="cl-ver">v0.2.71</div>
             <span class="cl-date">2026-12-30</span>
           </div>
           <ul class="cl-body">
@@ -392,6 +405,9 @@
         const MIRROR = "https://gh-proxy.com/";
 
         const CURATED_NOTES = {
+          "v0.2.72": [
+            "强化「回复建议」语言约束：summary 与 usageNotes 保留中文方便理解，3 条回复建议严格使用原文原始语言（英文回英文、日文回日文、韩文回韩文等），严禁被小模型误翻为中文。",
+          ],
           "v0.2.71": [
             "修复「回复建议」回退翻译时把 \"auto\" 当成原文翻译的参数顺序 Bug。",
             "新增 fallbackReason 错误透传：当 AI 接口不可用（如本地 Ollama 未启动、HTTP 状态异常、返回非 JSON）时，弹窗明确提示具体失败原因，不再静默回退为模板。",

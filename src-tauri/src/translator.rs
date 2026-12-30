@@ -867,17 +867,31 @@ pub async fn generate_reply_suggestions(
     if !base_url.is_empty() && (!api_key.is_empty() || is_local) {
         let client = http_client()?;
         let endpoint = format!("{base_url}/chat/completions");
-        let system_prompt = "你是一个专业的跨国团队职场沟通助手。用户会给你一段同事发来的外语消息（如 Slack / 邮件）。\
+        let detected_reply_lang = guess_script_lang(trimmed, "en");
+        let lang_hint = match detected_reply_lang {
+            "zh-CN" | "zh-TW" => "中文（与原文一致）",
+            "ja" => "日文 / Japanese（与原文一致，严禁输出中文回复）",
+            "ko" => "韩文 / Korean（与原文一致，严禁输出中文回复）",
+            "ru" => "俄文 / Russian（与原文一致，严禁输出中文回复）",
+            _ => "与原文完全相同的语言（例如原文是英文则必须用英文回复，原文是法语/西语/德语则用对应语言回复，严禁翻译成中文）",
+        };
+        let system_prompt = "你是一个专业的跨国团队职场沟通助手。用户会给你一段同事发来的消息（如 Slack / 邮件）。\
 请严格只输出一个 JSON 对象，不要包含 Markdown 代码块或任何多余文字，格式如下：\
-{\"summary\":\"用简明自然的中文概括对方的意思\",\"suggestions\":[{\"label\":\"最推荐\",\"text\":\"自然得体的回复\"},{\"label\":\"表达一下兴趣\",\"text\":\"更积极热情的回复\"},{\"label\":\"想先确认细节\",\"text\":\"稳妥礼貌确认范围或时间的回复\"}],\"usageNotes\":[{\"term\":\"原文关键词或短语\",\"note\":\"简洁中文用法说明\"}]}。\
-suggestions 固定 3 条，使用与原文相同的语言回复；usageNotes 提供 2~4 条最值得学习的表达。";
+{\"summary\":\"用简明自然的中文概括对方的意思\",\"suggestions\":[{\"label\":\"最推荐\",\"text\":\"直接发送给对方的回复\"},{\"label\":\"表达一下兴趣\",\"text\":\"更积极热情的回复\"},{\"label\":\"想先确认细节\",\"text\":\"稳妥礼貌确认范围或时间的回复\"}],\"usageNotes\":[{\"term\":\"原文关键词或短语\",\"note\":\"简洁中文用法说明\"}]}。\
+【硬性要求】\n\
+1. summary 和 usageNotes.note 使用中文（方便用户理解）。\n\
+2. suggestions 固定 3 条，suggestions[].text 必须直接用对方消息的原始语言撰写（原文是英文就用英文，原文是日文就用日文，绝不要把回复翻译成中文），便于用户一键复制发送！\n\
+3. usageNotes 提供 2~4 条原文中值得学习的表达。";
+        let user_prompt = format!(
+            "对方发来的原文：\n{trimmed}\n\n请按 JSON 格式返回。注意：suggestions[].text 必须使用：{lang_hint}。"
+        );
 
         let payload = json!({
             "model": model,
             "temperature": 0.4,
             "messages": [
                 { "role": "system", "content": system_prompt },
-                { "role": "user", "content": trimmed }
+                { "role": "user", "content": user_prompt }
             ]
         });
 
