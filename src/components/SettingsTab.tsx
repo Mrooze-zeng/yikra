@@ -418,9 +418,11 @@ export default function SettingsTab({
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               <button
                 type="button"
-                onClick={() =>
-                  onChangeConfig({ ...config, selectionMode: "toolbar" })
-                }
+                onClick={() => {
+                  const next: AppConfig = { ...config, selectionMode: "toolbar" };
+                  onChangeConfig(next);
+                  invoke("update_config", { config: next }).catch(() => {});
+                }}
                 className={`rounded-xl border px-3 py-2 text-left text-xs transition ${
                   config.selectionMode === "toolbar"
                     ? "border-indigo-400 bg-indigo-50 text-indigo-700 dark:border-indigo-400/60 dark:bg-indigo-500/20 dark:text-indigo-300"
@@ -434,9 +436,11 @@ export default function SettingsTab({
               </button>
               <button
                 type="button"
-                onClick={() =>
-                  onChangeConfig({ ...config, selectionMode: "popup" })
-                }
+                onClick={() => {
+                  const next: AppConfig = { ...config, selectionMode: "popup" };
+                  onChangeConfig(next);
+                  invoke("update_config", { config: next }).catch(() => {});
+                }}
                 className={`rounded-xl border px-3 py-2 text-left text-xs transition ${
                   config.selectionMode === "popup"
                     ? "border-indigo-400 bg-indigo-50 text-indigo-700 dark:border-indigo-400/60 dark:bg-indigo-500/20 dark:text-indigo-300"
