@@ -578,7 +578,11 @@ export default function SettingsTab({
           {config.ocrEngine === "vision" ? (
             <>
               <div className="mb-4 flex flex-wrap gap-2">
-                {OCR_PRESETS.map((preset) => (
+                {OCR_PRESETS.map((preset) => {
+                  const active =
+                    (config.ocrBaseUrl || "").trim().replace(/\/+$/, "") ===
+                    preset.baseUrl.replace(/\/+$/, "");
+                  return (
                   <button
                     key={preset.name}
                     onClick={() =>
@@ -588,11 +592,16 @@ export default function SettingsTab({
                         ocrModel: preset.model,
                       })
                     }
-                    className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-600 transition hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-600 dark:border-white/10 dark:bg-[#111113] dark:text-neutral-300 dark:hover:border-indigo-400/50 dark:hover:bg-indigo-500/15 dark:hover:text-indigo-300"
+                    className={`rounded-lg border px-2.5 py-1 text-[11px] font-medium transition ${
+                      active
+                        ? "border-indigo-400 bg-indigo-50 text-indigo-700 dark:border-indigo-400/60 dark:bg-indigo-500/20 dark:text-indigo-300"
+                        : "border-slate-200 bg-slate-50 text-slate-600 hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-600 dark:border-white/10 dark:bg-[#111113] dark:text-neutral-300 dark:hover:border-indigo-400/50 dark:hover:bg-indigo-500/15 dark:hover:text-indigo-300"
+                    }`}
                   >
                     {preset.name}
                   </button>
-                ))}
+                  );
+                })}
               </div>
 
               <div className="space-y-3">
@@ -705,7 +714,11 @@ export default function SettingsTab({
             用于悬浮胶囊「回复建议」定制生成。留空时默认使用免费翻译 + 场景模板；支持智谱免费版、硅基流动、本地 Ollama 等 OpenAI 兼容接口。
           </p>
           <div className="mb-3 flex flex-wrap gap-2">
-            {REPLY_AI_PRESETS.map((preset) => (
+            {REPLY_AI_PRESETS.map((preset) => {
+              const active =
+                (config.replyBaseUrl || "").trim().replace(/\/+$/, "") ===
+                preset.baseUrl.replace(/\/+$/, "");
+              return (
               <button
                 key={preset.name}
                 type="button"
@@ -716,11 +729,16 @@ export default function SettingsTab({
                     replyModel: preset.model,
                   })
                 }
-                className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-600 transition hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-600 dark:border-white/10 dark:bg-[#111113] dark:text-neutral-300 dark:hover:border-indigo-400/50 dark:hover:bg-indigo-500/15 dark:hover:text-indigo-300"
+                className={`rounded-lg border px-2.5 py-1 text-[11px] font-medium transition ${
+                  active
+                    ? "border-indigo-400 bg-indigo-50 text-indigo-700 dark:border-indigo-400/60 dark:bg-indigo-500/20 dark:text-indigo-300"
+                    : "border-slate-200 bg-slate-50 text-slate-600 hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-600 dark:border-white/10 dark:bg-[#111113] dark:text-neutral-300 dark:hover:border-indigo-400/50 dark:hover:bg-indigo-500/15 dark:hover:text-indigo-300"
+                }`}
               >
                 {preset.name}
               </button>
-            ))}
+              );
+            })}
           </div>
           <div className="space-y-3">
             <label className="block">

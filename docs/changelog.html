@@ -76,7 +76,20 @@
       <section id="cl-list" class="cl-list" aria-label="版本更新记录">
         <article class="cl-card">
           <div class="cl-head">
-            <div class="cl-ver">v0.2.72 <span class="cl-tag-latest">Latest</span></div>
+            <div class="cl-ver">v0.2.73 <span class="cl-tag-latest">Latest</span></div>
+            <span class="cl-date">2026-12-30</span>
+          </div>
+          <ul class="cl-body">
+            <li>为「智能回复建议接口」与「视觉 OCR 接口」预设按钮增加<strong>当前选中态高亮</strong>（按 <code>Base URL</code> 自动匹配，一眼看清当前启用的服务商）。</li>
+          </ul>
+          <div class="cl-links">
+            <a class="cl-link" href="https://github.com/Mrooze-zeng/yikra/releases/tag/v0.2.73" target="_blank" rel="noopener">查看 Release</a>
+          </div>
+        </article>
+
+        <article class="cl-card">
+          <div class="cl-head">
+            <div class="cl-ver">v0.2.72</div>
             <span class="cl-date">2026-12-30</span>
           </div>
           <ul class="cl-body">
@@ -405,6 +418,9 @@
         const MIRROR = "https://gh-proxy.com/";
 
         const CURATED_NOTES = {
+          "v0.2.73": [
+            "为「智能回复建议接口」与「视觉 OCR 接口」预设按钮增加当前选中态高亮（按 Base URL 自动匹配）。",
+          ],
           "v0.2.72": [
             "强化「回复建议」语言约束：summary 与 usageNotes 保留中文方便理解，3 条回复建议严格使用原文原始语言（英文回英文、日文回日文、韩文回韩文等），严禁被小模型误翻为中文。",
           ],
