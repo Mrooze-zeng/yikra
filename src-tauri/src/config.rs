@@ -18,6 +18,12 @@ pub struct AppConfig {
     pub ocr_base_url: String,
     pub ocr_api_key: String,
     pub ocr_model: String,
+    #[serde(default)]
+    pub reply_base_url: String,
+    #[serde(default)]
+    pub reply_api_key: String,
+    #[serde(default)]
+    pub reply_model: String,
     pub auto_copy_result: bool,
     pub hide_popup_on_blur: bool,
     #[serde(default = "default_selection_mode")]
@@ -92,6 +98,9 @@ impl Default for AppConfig {
             ocr_base_url: "https://api.openai.com/v1".to_string(),
             ocr_api_key: String::new(),
             ocr_model: "gpt-4o-mini".to_string(),
+            reply_base_url: String::new(),
+            reply_api_key: String::new(),
+            reply_model: String::new(),
             auto_copy_result: false,
             hide_popup_on_blur: true,
             selection_mode: default_selection_mode(),

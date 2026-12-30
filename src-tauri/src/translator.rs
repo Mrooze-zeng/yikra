@@ -790,16 +790,30 @@ pub async fn generate_reply_suggestions(
         return Err("没有可用于生成回复建议的文本".to_string());
     }
 
-    let api_key = cfg.ocr_api_key.trim();
-    let base_url = cfg.ocr_base_url.trim().trim_end_matches('/');
-    if !api_key.is_empty() && !base_url.is_empty() {
+    // 优先使用独立的「回复建议」接口配置，留空时自动复用视觉 OCR 接口配置
+    let base_url = if !cfg.reply_base_url.trim().is_empty() {
+        cfg.reply_base_url.trim().trim_end_matches('/')
+    } else {
+        cfg.ocr_base_url.trim().trim_end_matches('/')
+    };
+    let api_key = if !cfg.reply_api_key.trim().is_empty() {
+        cfg.reply_api_key.trim()
+    } else {
+        cfg.ocr_api_key.trim()
+    };
+    let model = if !cfg.reply_model.trim().is_empty() {
+        cfg.reply_model.trim()
+    } else if !cfg.ocr_model.trim().is_empty() {
+        cfg.ocr_model.trim()
+    } else {
+        "gpt-4o-mini"
+    };
+    let is_local = base_url.starts_with("http://localhost")
+        || base_url.starts_with("http://127.0.0.1");
+
+    if !base_url.is_empty() && (!api_key.is_empty() || is_local) {
         let client = http_client()?;
         let endpoint = format!("{base_url}/chat/completions");
-        let model = if cfg.ocr_model.trim().is_empty() {
-            "gpt-4o-mini"
-        } else {
-            cfg.ocr_model.trim()
-        };
         let system_prompt = "你是一个专业的跨国团队职场沟通助手。用户会给你一段同事发来的外语消息（如 Slack / 邮件）。\
 请严格只输出一个 JSON 对象，不要包含 Markdown 代码块或任何多余文字，格式如下：\
 {\"summary\":\"用简明自然的中文概括对方的意思\",\"suggestions\":[{\"label\":\"最推荐\",\"text\":\"自然得体的回复\"},{\"label\":\"表达一下兴趣\",\"text\":\"更积极热情的回复\"},{\"label\":\"想先确认细节\",\"text\":\"稳妥礼貌确认范围或时间的回复\"}],\"usageNotes\":[{\"term\":\"原文关键词或短语\",\"note\":\"简洁中文用法说明\"}]}。\
@@ -814,13 +828,15 @@ suggestions 固定 3 条，使用与原文相同的语言回复；usageNotes 提
             ]
         });
 
-        if let Ok(resp) = client
+        let mut req = client
             .post(&endpoint)
             .timeout(Duration::from_secs(20))
-            .bearer_auth(api_key)
-            .json(&payload)
-            .send()
-            .await
+            .json(&payload);
+        if !api_key.is_empty() {
+            req = req.bearer_auth(api_key);
+        }
+
+        if let Ok(resp) = req.send().await
         {
             if resp.status().is_success() {
                 if let Ok(body) = resp.json::<Value>().await {

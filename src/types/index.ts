@@ -12,6 +12,9 @@ export interface AppConfig {
   ocrBaseUrl: string;
   ocrApiKey: string;
   ocrModel: string;
+  replyBaseUrl: string;
+  replyApiKey: string;
+  replyModel: string;
   autoCopyResult: boolean;
   hidePopupOnBlur: boolean;
   selectionMode: "toolbar" | "popup";

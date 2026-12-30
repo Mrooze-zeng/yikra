@@ -76,7 +76,22 @@
       <section id="cl-list" class="cl-list" aria-label="版本更新记录">
         <article class="cl-card">
           <div class="cl-head">
-            <div class="cl-ver">v0.2.67 <span class="cl-tag-latest">Latest</span></div>
+            <div class="cl-ver">v0.2.68 <span class="cl-tag-latest">Latest</span></div>
+            <span class="cl-date">2026-12-30</span>
+          </div>
+          <ul class="cl-body">
+            <li>偏好设置新增独立的<strong>「智能回复建议接口（可选）」</strong>配置卡片（始终可见，无需切换到视觉 OCR 模式）。</li>
+            <li>内置一键预设：<strong>智谱 AI（免费 <code>glm-4-flash</code>）</strong>、<strong>硅基流动（免费）</strong>、<strong>Ollama 本地（免 Key 直连）</strong>、<strong>Google Gemini</strong>、<strong>OpenAI</strong>。</li>
+            <li><code>reply_*</code> 字段留空时自动复用视觉 OCR 接口配置，未配置 Key 时仍可使用免费翻译 + 场景模板兜底。</li>
+          </ul>
+          <div class="cl-links">
+            <a class="cl-link" href="https://github.com/Mrooze-zeng/yikra/releases/tag/v0.2.68" target="_blank" rel="noopener">查看 Release</a>
+          </div>
+        </article>
+
+        <article class="cl-card">
+          <div class="cl-head">
+            <div class="cl-ver">v0.2.67</div>
             <span class="cl-date">2026-12-30</span>
           </div>
           <ul class="cl-body">
@@ -335,6 +350,11 @@
         const MIRROR = "https://gh-proxy.com/";
 
         const CURATED_NOTES = {
+          "v0.2.68": [
+            "偏好设置新增独立的「智能回复建议接口（可选）」配置卡片（始终可见，无需切换到视觉 OCR 模式）。",
+            "内置一键预设：智谱 AI（免费 glm-4-flash）、硅基流动（免费）、Ollama 本地（免 Key 直连）、Google Gemini、OpenAI。",
+            "reply_* 字段留空时自动复用视觉 OCR 接口配置，未配置 Key 时仍可使用免费翻译 + 场景模板兜底。",
+          ],
           "v0.2.67": [
             "悬浮胶囊新增「回复建议」按钮（宽度调至 152px），选中同事消息一键生成：对方意思概括 + 3 种风格回复建议（每条一键复制）+ 重点表达用法说明。",
             "已配置 API Key 时调用 OpenAI 兼容接口定制生成；未配置时自动回退为免费翻译 + 场景模板（ticket/PR/meeting 等），开箱即用。",

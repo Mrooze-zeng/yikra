@@ -3,7 +3,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { Check, Download, ExternalLink, Loader2, Monitor, Moon, RefreshCw, RotateCcw, Sun } from "lucide-react";
 import { Update } from "@tauri-apps/plugin-updater";
 import { AppConfig, OcrLanguage, ThemeMode, UiLangMode } from "../types";
-import { DEFAULT_CONFIG, OCR_PRESETS } from "../constants/config";
+import { DEFAULT_CONFIG, OCR_PRESETS, REPLY_AI_PRESETS } from "../constants/config";
 import { UpdateStatus } from "../hooks/useUpdater";
 import { applyTheme } from "../hooks/useTheme";
 import { UI_LANGUAGE_OPTIONS, useI18n } from "../i18n";
@@ -692,6 +692,80 @@ export default function SettingsTab({
               </p>
             </div>
           )}
+        </section>
+
+        {/* 智能回复建议接口（独立配置，始终可见） */}
+        <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-[#18181b]">
+          <div className="mb-1 flex items-center justify-between">
+            <h2 className="text-sm font-semibold text-slate-900 dark:text-neutral-100">
+              智能回复建议接口（可选）
+            </h2>
+          </div>
+          <p className="mb-3 text-xs text-slate-400 dark:text-neutral-500">
+            用于悬浮胶囊「回复建议」定制生成。留空时默认使用免费翻译 + 场景模板；支持智谱免费版、硅基流动、本地 Ollama 等 OpenAI 兼容接口。
+          </p>
+          <div className="mb-3 flex flex-wrap gap-2">
+            {REPLY_AI_PRESETS.map((preset) => (
+              <button
+                key={preset.name}
+                type="button"
+                onClick={() =>
+                  persistConfig({
+                    ...config,
+                    replyBaseUrl: preset.baseUrl,
+                    replyModel: preset.model,
+                  })
+                }
+                className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-600 transition hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-600 dark:border-white/10 dark:bg-[#111113] dark:text-neutral-300 dark:hover:border-indigo-400/50 dark:hover:bg-indigo-500/15 dark:hover:text-indigo-300"
+              >
+                {preset.name}
+              </button>
+            ))}
+          </div>
+          <div className="space-y-3">
+            <label className="block">
+              <span className="mb-1.5 block text-xs font-medium text-slate-600 dark:text-neutral-400">
+                Base URL
+              </span>
+              <input
+                value={config.replyBaseUrl ?? ""}
+                onChange={(e) =>
+                  persistConfigDebounced({ ...config, replyBaseUrl: e.target.value })
+                }
+                placeholder="https://open.bigmodel.cn/api/paas/v4（留空则复用视觉 OCR 配置）"
+                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-indigo-400 select-text dark:border-white/10 dark:bg-[#111113] dark:text-neutral-100 dark:placeholder:text-neutral-500"
+              />
+            </label>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <label className="block">
+                <span className="mb-1.5 block text-xs font-medium text-slate-600 dark:text-neutral-400">
+                  API Key（Ollama 本地可留空）
+                </span>
+                <input
+                  type="password"
+                  value={config.replyApiKey ?? ""}
+                  onChange={(e) =>
+                    persistConfigDebounced({ ...config, replyApiKey: e.target.value })
+                  }
+                  placeholder="留空则使用场景模板或复用 OCR Key"
+                  className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-indigo-400 select-text dark:border-white/10 dark:bg-[#111113] dark:text-neutral-100 dark:placeholder:text-neutral-500"
+                />
+              </label>
+              <label className="block">
+                <span className="mb-1.5 block text-xs font-medium text-slate-600 dark:text-neutral-400">
+                  模型名
+                </span>
+                <input
+                  value={config.replyModel ?? ""}
+                  onChange={(e) =>
+                    persistConfigDebounced({ ...config, replyModel: e.target.value })
+                  }
+                  placeholder="glm-4-flash"
+                  className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-indigo-400 select-text dark:border-white/10 dark:bg-[#111113] dark:text-neutral-100 dark:placeholder:text-neutral-500"
+                />
+              </label>
+            </div>
+          </div>
         </section>
 
         {/* 自动保存状态提示（顶部/底部均可随时看到右下角浮窗提醒） */}
