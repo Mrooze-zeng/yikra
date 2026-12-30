@@ -46,6 +46,11 @@ export default function SettingsTab({
   const { t, setUiLang } = useI18n();
   const macOS = isMacOS();
 
+  const persistConfig = (next: AppConfig) => {
+    onChangeConfig(next);
+    invoke("update_config", { config: next }).catch(() => {});
+  };
+
   return (
     <div className="flex h-full flex-col overflow-y-auto p-6">
       <div className="mx-auto w-full max-w-2xl space-y-5">
@@ -96,7 +101,7 @@ export default function SettingsTab({
               value={config.uiLang || "auto"}
               onChange={(e) => {
                 const nextLang = e.target.value as UiLangMode;
-                onChangeConfig({ ...config, uiLang: nextLang });
+                persistConfig({ ...config, uiLang: nextLang });
                 setUiLang(nextLang);
               }}
               className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-700 outline-none focus:border-indigo-400 dark:border-white/10 dark:bg-[#111113] dark:text-neutral-200"
@@ -156,7 +161,7 @@ export default function SettingsTab({
               type="checkbox"
               checked={config.autostart}
               onChange={(e) =>
-                onChangeConfig({ ...config, autostart: e.target.checked })
+                persistConfig({ ...config, autostart: e.target.checked })
               }
               className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
             />
@@ -330,7 +335,7 @@ export default function SettingsTab({
             <select
               value={String(config.clipboardTtlMinutes ?? 10080)}
               onChange={(e) =>
-                onChangeConfig({
+                persistConfig({
                   ...config,
                   clipboardTtlMinutes: Number(e.target.value) || 0,
                 })
@@ -360,7 +365,7 @@ export default function SettingsTab({
               <select
                 value={config.textEngine}
                 onChange={(e) =>
-                  onChangeConfig({
+                  persistConfig({
                     ...config,
                     textEngine: e.target.value as AppConfig["textEngine"],
                   })
@@ -380,7 +385,7 @@ export default function SettingsTab({
               <select
                 value={config.sourceLang}
                 onChange={(e) =>
-                  onChangeConfig({ ...config, sourceLang: e.target.value })
+                  persistConfig({ ...config, sourceLang: e.target.value })
                 }
                 className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-indigo-400 dark:border-white/10 dark:bg-[#111113] dark:text-neutral-100"
               >
@@ -398,7 +403,7 @@ export default function SettingsTab({
               <select
                 value={config.targetLang}
                 onChange={(e) =>
-                  onChangeConfig({ ...config, targetLang: e.target.value })
+                  persistConfig({ ...config, targetLang: e.target.value })
                 }
                 className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-indigo-400 dark:border-white/10 dark:bg-[#111113] dark:text-neutral-100"
               >

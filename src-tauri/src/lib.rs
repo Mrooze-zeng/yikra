@@ -631,64 +631,77 @@ fn trigger_screenshot_with_mode(app: AppHandle, mode: &'static str) {
 fn register_shortcuts(app: &AppHandle, cfg: &AppConfig) -> Result<(), String> {
     let gs = app.global_shortcut();
     let _ = gs.unregister_all();
+    let mut errors = Vec::new();
 
     if !cfg.selection_shortcut.trim().is_empty() {
-        let sc: Shortcut = cfg
-            .selection_shortcut
-            .parse()
-            .map_err(|e| format!("划词快捷键格式无效 ({}): {e}", cfg.selection_shortcut))?;
-        let app_clone = app.clone();
-        gs.on_shortcut(sc, move |_app, _shortcut, event| {
-            if event.state == ShortcutState::Pressed {
-                trigger_selection_translate(app_clone.clone());
+        match cfg.selection_shortcut.parse::<Shortcut>() {
+            Ok(sc) => {
+                let app_clone = app.clone();
+                if let Err(e) = gs.on_shortcut(sc, move |_app, _shortcut, event| {
+                    if event.state == ShortcutState::Pressed {
+                        trigger_selection_translate(app_clone.clone());
+                    }
+                }) {
+                    errors.push(format!("划词快捷键 ({}) 冲突或注册失败: {e}", cfg.selection_shortcut));
+                }
             }
-        })
-        .map_err(|e| format!("注册划词快捷键失败: {e}"))?;
+            Err(e) => errors.push(format!("划词快捷键格式无效 ({}): {e}", cfg.selection_shortcut)),
+        }
     }
 
     if !cfg.screenshot_shortcut.trim().is_empty() {
-        let sc: Shortcut = cfg
-            .screenshot_shortcut
-            .parse()
-            .map_err(|e| format!("截图快捷键格式无效 ({}): {e}", cfg.screenshot_shortcut))?;
-        let app_clone = app.clone();
-        gs.on_shortcut(sc, move |_app, _shortcut, event| {
-            if event.state == ShortcutState::Pressed {
-                trigger_screenshot(app_clone.clone());
+        match cfg.screenshot_shortcut.parse::<Shortcut>() {
+            Ok(sc) => {
+                let app_clone = app.clone();
+                if let Err(e) = gs.on_shortcut(sc, move |_app, _shortcut, event| {
+                    if event.state == ShortcutState::Pressed {
+                        trigger_screenshot(app_clone.clone());
+                    }
+                }) {
+                    errors.push(format!("截图快捷键 ({}) 冲突或注册失败: {e}", cfg.screenshot_shortcut));
+                }
             }
-        })
-        .map_err(|e| format!("注册截图快捷键失败: {e}"))?;
+            Err(e) => errors.push(format!("截图快捷键格式无效 ({}): {e}", cfg.screenshot_shortcut)),
+        }
     }
 
     if !cfg.clipboard_shortcut.trim().is_empty() {
-        let sc: Shortcut = cfg
-            .clipboard_shortcut
-            .parse()
-            .map_err(|e| format!("剪贴板快捷键格式无效 ({}): {e}", cfg.clipboard_shortcut))?;
-        let app_clone = app.clone();
-        gs.on_shortcut(sc, move |_app, _shortcut, event| {
-            if event.state == ShortcutState::Pressed {
-                toggle_clipboard_popup(app_clone.clone());
+        match cfg.clipboard_shortcut.parse::<Shortcut>() {
+            Ok(sc) => {
+                let app_clone = app.clone();
+                if let Err(e) = gs.on_shortcut(sc, move |_app, _shortcut, event| {
+                    if event.state == ShortcutState::Pressed {
+                        toggle_clipboard_popup(app_clone.clone());
+                    }
+                }) {
+                    errors.push(format!("剪贴板快捷键 ({}) 冲突或注册失败: {e}", cfg.clipboard_shortcut));
+                }
             }
-        })
-        .map_err(|e| format!("注册剪贴板快捷键失败: {e}"))?;
+            Err(e) => errors.push(format!("剪贴板快捷键格式无效 ({}): {e}", cfg.clipboard_shortcut)),
+        }
     }
 
     if !cfg.recording_shortcut.trim().is_empty() {
-        let sc: Shortcut = cfg
-            .recording_shortcut
-            .parse()
-            .map_err(|e| format!("录屏快捷键格式无效 ({}): {e}", cfg.recording_shortcut))?;
-        let app_clone = app.clone();
-        gs.on_shortcut(sc, move |_app, _shortcut, event| {
-            if event.state == ShortcutState::Pressed {
-                toggle_screen_recording(app_clone.clone());
+        match cfg.recording_shortcut.parse::<Shortcut>() {
+            Ok(sc) => {
+                let app_clone = app.clone();
+                if let Err(e) = gs.on_shortcut(sc, move |_app, _shortcut, event| {
+                    if event.state == ShortcutState::Pressed {
+                        toggle_screen_recording(app_clone.clone());
+                    }
+                }) {
+                    errors.push(format!("录屏快捷键 ({}) 冲突或注册失败: {e}", cfg.recording_shortcut));
+                }
             }
-        })
-        .map_err(|e| format!("注册录屏快捷键失败: {e}"))?;
+            Err(e) => errors.push(format!("录屏快捷键格式无效 ({}): {e}", cfg.recording_shortcut)),
+        }
     }
 
-    Ok(())
+    if errors.is_empty() {
+        Ok(())
+    } else {
+        Err(errors.join("；"))
+    }
 }
 
 #[cfg(target_os = "windows")]
@@ -905,24 +918,33 @@ fn update_config(
     clip_watch: State<'_, ClipboardWatchState>,
     config: AppConfig,
 ) -> Result<AppConfig, String> {
-    register_shortcuts(&app, &config)?;
+    // 优先落盘保存配置，避免单个快捷键冲突或开机启动注册表异常导致所有设置丢失
+    save_config(&app, &config)?;
     watch.set_enabled(config.auto_selection_toolbar);
     clip_watch.set_enabled(config.enable_clipboard_history);
     clip_watch.set_ttl_minutes(config.clipboard_ttl_minutes);
 
+    let mut warnings = Vec::new();
+    if let Err(err) = register_shortcuts(&app, &config) {
+        warnings.push(err);
+    }
+
     let autolaunch = app.autolaunch();
     if config.autostart {
-        autolaunch
-            .enable()
-            .map_err(|e| format!("开启开机启动失败: {e}"))?;
+        if let Err(err) = autolaunch.enable() {
+            warnings.push(format!("开启开机启动失败: {err}"));
+        }
     } else {
         let _ = autolaunch.disable();
     }
 
-    save_config(&app, &config)?;
     let _ = prune_expired_items(&app, config.clipboard_ttl_minutes);
     sync_aux_windows_theme(&app, &config.theme);
     let _ = app.emit("config-updated", config.clone());
+
+    if !warnings.is_empty() {
+        return Err(warnings.join("；"));
+    }
     Ok(config)
 }
 

@@ -76,7 +76,23 @@
       <section id="cl-list" class="cl-list" aria-label="版本更新记录">
         <article class="cl-card">
           <div class="cl-head">
-            <div class="cl-ver">v0.2.60 <span class="cl-tag-latest">Latest</span></div>
+            <div class="cl-ver">v0.2.61 <span class="cl-tag-latest">Latest</span></div>
+            <span class="cl-date">2026-12-30</span>
+          </div>
+          <ul class="cl-body">
+            <li>彻底修复<strong>保存偏好设置后重启变回默认值</strong>的问题：<code>update_config</code> 改为优先落盘保存，避免单个快捷键冲突或开机启动异常阻断全部配置写入。</li>
+            <li><code>register_shortcuts</code> 改为逐个独立注册并汇总冲突提示，单个快捷键（如 <code>Alt+R</code>）被占用不再影响其他快捷键。</li>
+            <li><strong>开机自启、默认文本引擎、源/目标语言、界面语言、剪贴板有效时长</strong>均改为变更即刻保存。</li>
+            <li><code>AppConfig</code> 增加结构体级 <code>#[serde(default)]</code> 容错，防止旧版/缺字段配置被静默重置。</li>
+          </ul>
+          <div class="cl-links">
+            <a class="cl-link" href="https://github.com/Mrooze-zeng/yikra/releases/tag/v0.2.61" target="_blank" rel="noopener">查看 Release</a>
+          </div>
+        </article>
+
+        <article class="cl-card">
+          <div class="cl-head">
+            <div class="cl-ver">v0.2.60</div>
             <span class="cl-date">2026-12-30</span>
           </div>
           <ul class="cl-body">
@@ -230,6 +246,12 @@
         const MIRROR = "https://gh-proxy.com/";
 
         const CURATED_NOTES = {
+          "v0.2.61": [
+            "彻底修复保存偏好设置后重启变回默认值的问题：update_config 改为优先落盘保存，避免单个快捷键冲突或开机启动异常阻断全部配置写入。",
+            "register_shortcuts 改为逐个独立注册并汇总冲突提示，单个快捷键（如 Alt+R）被占用不再影响其他快捷键。",
+            "开机自启、默认文本引擎、源/目标语言、界面语言、剪贴板有效时长均改为变更即刻保存。",
+            "AppConfig 增加结构体级 #[serde(default)] 容错，防止旧版/缺字段配置被静默重置。",
+          ],
           "v0.2.60": [
             "修复偏好设置中切换「悬浮动作条 / 直接弹出翻译结果」未立即生效的问题，点击即刻保存并写入配置文件。",
             "将「自动弹出悬浮条」「自动复制译文」「失焦自动隐藏弹窗」三个开关同步改为即时保存，无需再滚动到底部点击保存。",

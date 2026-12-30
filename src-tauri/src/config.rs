@@ -4,7 +4,7 @@ use std::path::PathBuf;
 use tauri::{AppHandle, Manager};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
+#[serde(default, rename_all = "camelCase")]
 pub struct AppConfig {
     pub selection_shortcut: String,
     pub screenshot_shortcut: String,
@@ -124,7 +124,10 @@ pub fn load_config(app: &AppHandle) -> AppConfig {
     let Ok(raw) = fs::read_to_string(path) else {
         return AppConfig::default();
     };
-    serde_json::from_str::<AppConfig>(&raw).unwrap_or_default()
+    serde_json::from_str::<AppConfig>(&raw).unwrap_or_else(|e| {
+        log::warn!("解析 config.json 失败，使用默认配置: {e}");
+        AppConfig::default()
+    })
 }
 
 pub fn save_config(app: &AppHandle, cfg: &AppConfig) -> Result<(), String> {
