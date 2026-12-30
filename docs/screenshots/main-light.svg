@@ -95,8 +95,8 @@
     <!-- Screen Recording button -->
     <rect x="12" y="56" width="164" height="36" rx="10" fill="#ffffff" stroke="#e2e8f0" stroke-width="1"/>
     <text x="26" y="78" class="f" font-size="12.5" font-weight="500" fill="#334155">屏幕录制</text>
-    <rect x="120" y="64" width="44" height="20" rx="5" fill="#fef2f2"/>
-    <text x="142" y="78" text-anchor="middle" class="f" font-size="10.5" font-weight="600" fill="#dc2626">MP4</text>
+    <rect x="120" y="64" width="44" height="20" rx="5" fill="#f1f5f9"/>
+    <text x="142" y="78" text-anchor="middle" class="f" font-size="10.5" font-weight="600" fill="#64748b">Alt+R</text>
 
     <!-- Selection button -->
     <rect x="12" y="100" width="164" height="36" rx="10" fill="#ffffff" stroke="#e2e8f0" stroke-width="1"/>
