@@ -3,12 +3,19 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { AppConfig, ThemeMode } from "../types";
 
-export function applyTheme(mode: ThemeMode, reportToNative = false) {
+export function applyTheme(
+  mode: ThemeMode,
+  reportToNative = false,
+  overrideDark?: boolean
+) {
   const root = document.documentElement;
   const prefersDark =
     typeof window !== "undefined" &&
     window.matchMedia("(prefers-color-scheme: dark)").matches;
-  const isDark = mode === "dark" || (mode === "system" && prefersDark);
+  const isDark =
+    typeof overrideDark === "boolean"
+      ? overrideDark
+      : mode === "dark" || (mode === "system" && prefersDark);
   root.classList.toggle("dark", isDark);
   root.style.colorScheme = isDark ? "dark" : "light";
   if (reportToNative) {
@@ -72,6 +79,7 @@ export function useThemeSync(windowLabel = "main") {
     media.addEventListener("change", handleMediaChange);
 
     let unlisten: (() => void) | undefined;
+    let unlistenEffective: (() => void) | undefined;
     listen<AppConfig>("config-updated", (event) => {
       currentMode = event.payload.theme || "system";
       try {
@@ -82,6 +90,14 @@ export function useThemeSync(windowLabel = "main") {
       applyTheme(currentMode, isMain);
     }).then((fn) => {
       unlisten = fn;
+    });
+
+    listen<boolean>("theme-effective-sync", (event) => {
+      if (currentMode === "system") {
+        applyTheme("system", false, Boolean(event.payload));
+      }
+    }).then((fn) => {
+      unlistenEffective = fn;
     });
 
     const handleStorage = (e: StorageEvent) => {
@@ -99,6 +115,7 @@ export function useThemeSync(windowLabel = "main") {
       media.removeEventListener("change", handleMediaChange);
       window.removeEventListener("storage", handleStorage);
       if (unlisten) unlisten();
+      if (unlistenEffective) unlistenEffective();
     };
   }, [windowLabel]);
 }

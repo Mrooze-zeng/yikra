@@ -890,6 +890,30 @@ fn get_config(app: AppHandle) -> AppConfig {
     load_config(&app)
 }
 
+#[cfg(target_os = "windows")]
+fn read_windows_apps_use_dark() -> Option<bool> {
+    use std::os::windows::process::CommandExt;
+    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+    let output = std::process::Command::new("reg")
+        .args([
+            "query",
+            r"HKCU\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize",
+            "/v",
+            "AppsUseLightTheme",
+        ])
+        .creation_flags(CREATE_NO_WINDOW)
+        .output()
+        .ok()?;
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    if stdout.contains("0x0") {
+        Some(true)
+    } else if stdout.contains("0x1") {
+        Some(false)
+    } else {
+        None
+    }
+}
+
 #[tauri::command]
 fn set_theme_cmd(app: AppHandle, theme: String) -> Result<AppConfig, String> {
     let mut cfg = load_config(&app);
@@ -899,16 +923,30 @@ fn set_theme_cmd(app: AppHandle, theme: String) -> Result<AppConfig, String> {
         _ => "system".to_string(),
     };
     save_config(&app, &cfg)?;
-    let effective = is_effective_dark(&app, &cfg.theme);
-    if cfg.theme == "dark" || cfg.theme == "light" {
-        EFFECTIVE_DARK.store(effective, Ordering::Relaxed);
-        EFFECTIVE_DARK_SET.store(true, Ordering::Relaxed);
-    }
+    // 先恢复/同步原生窗口主题，避免 WebView2 仍停留在上一档 Light/Dark 覆盖
     sync_aux_windows_theme(&app, &cfg.theme);
+
+    let effective = match cfg.theme.as_str() {
+        "dark" => true,
+        "light" => false,
+        _ => {
+            #[cfg(target_os = "windows")]
+            {
+                read_windows_apps_use_dark().unwrap_or_else(|| is_effective_dark(&app, "system"))
+            }
+            #[cfg(not(target_os = "windows"))]
+            {
+                is_effective_dark(&app, "system")
+            }
+        }
+    };
+    EFFECTIVE_DARK.store(effective, Ordering::Relaxed);
+    EFFECTIVE_DARK_SET.store(true, Ordering::Relaxed);
     if let Some(toolbar) = app.get_webview_window("toolbar") {
         let _ = toolbar.emit("toolbar-theme-sync", effective);
     }
     let _ = app.emit("config-updated", cfg.clone());
+    let _ = app.emit("theme-effective-sync", effective);
     Ok(cfg)
 }
 
