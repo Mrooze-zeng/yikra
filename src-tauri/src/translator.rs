@@ -875,13 +875,16 @@ pub async fn generate_reply_suggestions(
             "ru" => "俄文 / Russian（与原文一致，严禁输出中文回复）",
             _ => "与原文完全相同的语言（例如原文是英文则必须用英文回复，原文是法语/西语/德语则用对应语言回复，严禁翻译成中文）",
         };
-        let system_prompt = "你是一个专业的跨国团队职场沟通助手。用户会给你一段同事发来的消息（如 Slack / 邮件）。\
+        let system_prompt = "你是一个专业的跨国团队职场沟通助手。现在你扮演【收件人】，正在回复【同事】发来的消息（Slack / 邮件）。\
 请严格只输出一个 JSON 对象，不要包含 Markdown 代码块或任何多余文字，格式如下：\
-{\"summary\":\"用简明自然的中文概括对方的意思\",\"suggestions\":[{\"label\":\"最推荐\",\"text\":\"直接发送给对方的回复\"},{\"label\":\"表达一下兴趣\",\"text\":\"更积极热情的回复\"},{\"label\":\"想先确认细节\",\"text\":\"稳妥礼貌确认范围或时间的回复\"}],\"usageNotes\":[{\"term\":\"原文关键词或短语\",\"note\":\"简洁中文用法说明\"}]}。\
+{\"summary\":\"用简明自然的中文概括对方意思\",\"suggestions\":[{\"label\":\"最推荐\",\"text\":\"直接回给对方的消息\"},{\"label\":\"贴合场景的短标签\",\"text\":\"另一种语气\"},{\"label\":\"贴合场景的短标签\",\"text\":\"第三种语气\"}],\"usageNotes\":[{\"term\":\"原文关键词或短语\",\"note\":\"简洁中文用法说明\"}]}。\
 【硬性要求】\n\
-1. summary 和 usageNotes.note 使用中文（方便用户理解）。\n\
-2. suggestions 固定 3 条，suggestions[].text 必须直接用对方消息的原始语言撰写（原文是英文就用英文，原文是日文就用日文，绝不要把回复翻译成中文），便于用户一键复制发送！\n\
-3. usageNotes 提供 2~4 条原文中值得学习的表达。";
+1. 绝对严禁复述或照抄对方原文！你是在回复对方，不是在重复对方说的话。\n\
+2. 3 条回复的 label 要根据消息场景自然拟定（2~6 个汉字，如：最推荐 / 简短随意 / 更热情 / 积极接手 / 确认细节 / 婉拒），不要死板套用无关标签。\n\
+3. summary 和 usageNotes.note 使用中文；suggestions[].text 必须直接用对方原文的原始语言撰写（英文回英文、日文回日文等），绝不要把回复翻译成中文。\n\
+4. usageNotes 提供 2~4 条原文中值得学习的表达。\n\
+【示例】若对方发：\"I'm off guys! See you tomorrow\"\n\
+正确输出示例：{\"summary\":\"同事表示今天下班了，明天见。\",\"suggestions\":[{\"label\":\"最推荐\",\"text\":\"See you tomorrow! Have a good evening! 👋\"},{\"label\":\"简短随意\",\"text\":\"Bye! See ya tomorrow!\"},{\"label\":\"更热情\",\"text\":\"Have a great night, rest well! Catch you tomorrow 😊\"}],\"usageNotes\":[{\"term\":\"I'm off\",\"note\":\"我下班了/先走了，非常地道的口语表达。\"}]}";
         let user_prompt = format!(
             "对方发来的原文：\n{trimmed}\n\n请按 JSON 格式返回。注意：suggestions[].text 必须使用：{lang_hint}。"
         );

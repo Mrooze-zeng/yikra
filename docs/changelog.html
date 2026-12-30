@@ -76,7 +76,21 @@
       <section id="cl-list" class="cl-list" aria-label="版本更新记录">
         <article class="cl-card">
           <div class="cl-head">
-            <div class="cl-ver">v0.2.73 <span class="cl-tag-latest">Latest</span></div>
+            <div class="cl-ver">v0.2.74 <span class="cl-tag-latest">Latest</span></div>
+            <span class="cl-date">2026-12-30</span>
+          </div>
+          <ul class="cl-body">
+            <li>优化 AI「回复建议」提示词并加入少样本示例：<strong>严禁复述/照抄对方原文</strong>，明确收件人回复视角。</li>
+            <li>支持按消息场景动态生成自然短标签（如 <code>简短随意</code> / <code>更热情</code> / <code>积极接手</code> / <code>确认细节</code>），告别生硬固定标签。</li>
+          </ul>
+          <div class="cl-links">
+            <a class="cl-link" href="https://github.com/Mrooze-zeng/yikra/releases/tag/v0.2.74" target="_blank" rel="noopener">查看 Release</a>
+          </div>
+        </article>
+
+        <article class="cl-card">
+          <div class="cl-head">
+            <div class="cl-ver">v0.2.73</div>
             <span class="cl-date">2026-12-30</span>
           </div>
           <ul class="cl-body">
@@ -418,6 +432,10 @@
         const MIRROR = "https://gh-proxy.com/";
 
         const CURATED_NOTES = {
+          "v0.2.74": [
+            "优化 AI「回复建议」提示词并加入少样本示例：严禁复述/照抄对方原文，明确收件人回复视角。",
+            "支持按消息场景动态生成自然短标签（如 简短随意 / 更热情 / 积极接手 / 确认细节），告别生硬固定标签。",
+          ],
           "v0.2.73": [
             "为「智能回复建议接口」与「视觉 OCR 接口」预设按钮增加当前选中态高亮（按 Base URL 自动匹配）。",
           ],
