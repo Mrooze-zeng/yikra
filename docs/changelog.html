@@ -76,7 +76,21 @@
       <section id="cl-list" class="cl-list" aria-label="版本更新记录">
         <article class="cl-card">
           <div class="cl-head">
-            <div class="cl-ver">v0.2.65 <span class="cl-tag-latest">Latest</span></div>
+            <div class="cl-ver">v0.2.66 <span class="cl-tag-latest">Latest</span></div>
+            <span class="cl-date">2026-12-30</span>
+          </div>
+          <ul class="cl-body">
+            <li>修复<strong>「浅色 → 跟随系统」</strong>后窗口主体已变深、但<strong>顶部原生标题栏仍为白色</strong>的问题。</li>
+            <li><code>set_theme_cmd</code> 改为先读取真实系统深浅色并更新 <code>EFFECTIVE_DARK</code>，再同步主窗口原生标题栏与所有辅助窗口。</li>
+          </ul>
+          <div class="cl-links">
+            <a class="cl-link" href="https://github.com/Mrooze-zeng/yikra/releases/tag/v0.2.66" target="_blank" rel="noopener">查看 Release</a>
+          </div>
+        </article>
+
+        <article class="cl-card">
+          <div class="cl-head">
+            <div class="cl-ver">v0.2.65</div>
             <span class="cl-date">2026-12-30</span>
           </div>
           <ul class="cl-body">
@@ -307,6 +321,10 @@
         const MIRROR = "https://gh-proxy.com/";
 
         const CURATED_NOTES = {
+          "v0.2.66": [
+            "修复「浅色 → 跟随系统」后窗口主体已变深、但顶部原生标题栏仍为白色的问题。",
+            "set_theme_cmd 改为先读取真实系统深浅色并更新 EFFECTIVE_DARK，再同步主窗口原生标题栏与所有辅助窗口。",
+          ],
           "v0.2.65": [
             "修复「浅色 / 深色 → 跟随系统」未立即同步真实系统主题的问题。",
             "Windows 下切回「跟随系统」时静默读取注册表 AppsUseLightTheme 并先解除原生窗口主题覆盖，消除 WebView2 matchMedia 旧缓存导致的主题错位。",

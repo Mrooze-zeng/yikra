@@ -923,8 +923,6 @@ fn set_theme_cmd(app: AppHandle, theme: String) -> Result<AppConfig, String> {
         _ => "system".to_string(),
     };
     save_config(&app, &cfg)?;
-    // 先恢复/同步原生窗口主题，避免 WebView2 仍停留在上一档 Light/Dark 覆盖
-    sync_aux_windows_theme(&app, &cfg.theme);
 
     let effective = match cfg.theme.as_str() {
         "dark" => true,
@@ -942,6 +940,14 @@ fn set_theme_cmd(app: AppHandle, theme: String) -> Result<AppConfig, String> {
     };
     EFFECTIVE_DARK.store(effective, Ordering::Relaxed);
     EFFECTIVE_DARK_SET.store(true, Ordering::Relaxed);
+    // 用真实计算出的 effective 同步主窗口原生标题栏与所有辅助窗口
+    sync_main_window_native_theme(&app, effective, &cfg.theme);
+    let js = theme_inject_js(effective);
+    for label in ["screenshot", "popup", "toolbar", "clipboard_popup"] {
+        if let Some(w) = app.get_webview_window(label) {
+            let _ = w.eval(js);
+        }
+    }
     if let Some(toolbar) = app.get_webview_window("toolbar") {
         let _ = toolbar.emit("toolbar-theme-sync", effective);
     }
