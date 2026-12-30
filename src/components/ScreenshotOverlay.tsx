@@ -559,16 +559,25 @@ export default function ScreenshotOverlay() {
       width: null,
       height: null,
     };
-    if (!fullScreen && activeRect && activeScreen) {
+    if (activeScreen) {
       const scale = activeScreen.scaleFactor ?? window.devicePixelRatio ?? 1;
       const ox = activeScreen.originX ?? 0;
       const oy = activeScreen.originY ?? 0;
-      params = {
-        x: Math.round(ox + activeRect.x * scale),
-        y: Math.round(oy + activeRect.y * scale),
-        width: Math.max(16, Math.round(activeRect.w * scale)),
-        height: Math.max(16, Math.round(activeRect.h * scale)),
-      };
+      if (fullScreen) {
+        params = {
+          x: Math.round(ox),
+          y: Math.round(oy),
+          width: Math.max(16, Math.round(activeScreen.width)),
+          height: Math.max(16, Math.round(activeScreen.height)),
+        };
+      } else if (activeRect) {
+        params = {
+          x: Math.round(ox + activeRect.x * scale),
+          y: Math.round(oy + activeRect.y * scale),
+          width: Math.max(16, Math.round(activeRect.w * scale)),
+          height: Math.max(16, Math.round(activeRect.h * scale)),
+        };
+      }
     }
     try {
       await invoke("start_recording_cmd", params);

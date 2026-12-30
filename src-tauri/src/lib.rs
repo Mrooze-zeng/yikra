@@ -17,8 +17,9 @@ use config::{load_config, save_config, AppConfig};
 use history::{append_history, clear_history, delete_history_item, load_history, HistoryItem};
 use mouse_watch::{start_mouse_watcher, MouseWatchState};
 use screen_recorder::{
-    get_status as get_recording_status, start_recording as start_screen_recording,
-    stop_recording as stop_screen_recording, RecordingStatus, ScreenRecorderState,
+    cancel_recording as cancel_screen_recording, get_status as get_recording_status,
+    start_recording as start_screen_recording, stop_recording as stop_screen_recording,
+    RecordingStatus, ScreenRecorderState,
 };
 use screenshot::{
     capture_screen_at_cursor, clear_capture, copy_base64_png_to_clipboard, crop_captured_base64,
@@ -733,13 +734,13 @@ fn show_recording_bar(app: &AppHandle) {
     let (x, y, w, h) = if let Ok(Some(monitor)) = app.primary_monitor() {
         let scale = monitor.scale_factor();
         let pos = monitor.position();
-        let bar_w = (220.0 * scale).round() as i32;
+        let bar_w = (248.0 * scale).round() as i32;
         let bar_h = (52.0 * scale).round() as i32;
         let x = pos.x + ((monitor.size().width as i32 - bar_w) / 2).max(0);
         let y = pos.y + (20.0 * scale).round() as i32;
         (x, y, bar_w, bar_h)
     } else {
-        (400, 20, 220, 52)
+        (400, 20, 248, 52)
     };
     #[cfg(target_os = "windows")]
     show_window_topmost_noactivate_at(&win, x, y, w, h);
@@ -1427,9 +1428,21 @@ fn open_external_url_cmd(url: String) -> Result<(), String> {
 
 #[tauri::command]
 fn open_local_file_cmd(path: String) -> Result<(), String> {
+    const ALLOWED_VIDEO_EXTS: &[&str] = &[
+        "mp4", "mov", "mkv", "webm", "avi", "m4v", "flv", "wmv", "ts",
+    ];
     let trimmed = path.trim();
-    if trimmed.is_empty() || !std::path::Path::new(trimmed).exists() {
+    let p = std::path::Path::new(trimmed);
+    if trimmed.is_empty() || !p.is_file() {
         return Err("文件不存在或已被移动".to_string());
+    }
+    let ext = p
+        .extension()
+        .and_then(|s| s.to_str())
+        .map(|s| s.to_ascii_lowercase())
+        .unwrap_or_default();
+    if !ALLOWED_VIDEO_EXTS.contains(&ext.as_str()) {
+        return Err("出于安全考虑，仅支持打开视频文件".to_string());
     }
     #[cfg(target_os = "windows")]
     {
@@ -1517,6 +1530,22 @@ async fn stop_recording_cmd(app: AppHandle) -> Result<String, String> {
         let _ = app.emit("recording-saved", path.clone());
     }
     res
+}
+
+#[tauri::command]
+async fn cancel_recording_cmd(app: AppHandle) -> Result<(), String> {
+    let app_hide = app.clone();
+    let _ = app.run_on_main_thread(move || {
+        hide_recording_bar(&app_hide);
+        hide_recording_frame(&app_hide);
+    });
+    let app_clone = app.clone();
+    tokio::task::spawn_blocking(move || {
+        let st = app_clone.state::<ScreenRecorderState>();
+        cancel_screen_recording(&app_clone, &st)
+    })
+    .await
+    .map_err(|e| format!("取消录屏任务失败: {e}"))?
 }
 
 #[tauri::command]
@@ -1741,6 +1770,7 @@ pub fn run() {
             start_record_overlay_cmd,
             start_recording_cmd,
             stop_recording_cmd,
+            cancel_recording_cmd,
         ])
         .build(tauri::generate_context!())
         .expect("启动 Tauri 应用失败")

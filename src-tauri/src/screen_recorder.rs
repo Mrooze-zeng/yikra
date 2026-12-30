@@ -434,5 +434,98 @@ pub fn stop_recording(
     // 录屏完成后自动写入剪贴板视频历史，方便随时复用
     let _ = record_video_path(app, &active.output_path);
 
-    Ok(active.output_path.to_string_lossy().to_string())
+    let saved = active.output_path.to_string_lossy().to_string();
+    notify_recording_saved(&saved);
+    Ok(saved)
+}
+
+/// 取消并丢弃当前录屏（不写入剪贴板历史，删除未完成的临时文件）。
+pub fn cancel_recording(
+    app: &AppHandle,
+    state: &ScreenRecorderState,
+) -> Result<(), String> {
+    let mut active = {
+        let mut guard = state
+            .active
+            .lock()
+            .map_err(|_| "录屏状态锁异常".to_string())?;
+        guard
+            .take()
+            .ok_or_else(|| "当前没有正在进行的录屏".to_string())?
+    };
+
+    #[cfg(target_os = "windows")]
+    {
+        active.stop_flag.store(true, Ordering::Relaxed);
+        if let Some(handle) = active.worker.take() {
+            let _ = handle.join();
+        }
+    }
+
+    #[cfg(target_os = "macos")]
+    {
+        let pid = active.child.id().to_string();
+        let _ = Command::new("kill").args(["-INT", &pid]).status();
+        let _ = active.child.wait();
+    }
+
+    #[cfg(not(any(target_os = "windows", target_os = "macos")))]
+    {
+        let _ = active.child.kill();
+        let _ = active.child.wait();
+    }
+
+    let _ = fs::remove_file(&active.output_path);
+
+    let _ = app.emit(
+        "recording-status-changed",
+        RecordingStatus {
+            recording: false,
+            elapsed_secs: 0,
+            output_path: String::new(),
+        },
+    );
+    Ok(())
+}
+
+/// 录屏保存完成后发送系统原生桌面通知（后台线程异步执行，不阻塞主流程）。
+fn notify_recording_saved(path: &str) {
+    let file_name = std::path::Path::new(path)
+        .file_name()
+        .map(|s| s.to_string_lossy().to_string())
+        .unwrap_or_else(|| "录屏文件".to_string());
+
+    std::thread::spawn(move || {
+        #[cfg(target_os = "windows")]
+        {
+            use std::os::windows::process::CommandExt;
+            const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+            let safe_name = file_name.replace('\'', "");
+            let script = format!(
+                "[Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime] > $null; \
+                 $xml = [Windows.UI.Notifications.ToastNotificationManager]::GetTemplateContent([Windows.UI.Notifications.ToastTemplateType]::ToastText02); \
+                 $texts = $xml.GetElementsByTagName('text'); \
+                 $texts.Item(0).AppendChild($xml.CreateTextNode('轻译 · 录屏已完成')) > $null; \
+                 $texts.Item(1).AppendChild($xml.CreateTextNode('已保存 {safe_name} 并加入剪贴板视频历史')) > $null; \
+                 $toast = [Windows.UI.Notifications.ToastNotification]::new($xml); \
+                 [Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier('cn.v-hiker.translator').Show($toast)"
+            );
+            let _ = std::process::Command::new("powershell")
+                .args(["-NoProfile", "-WindowStyle", "Hidden", "-Command", &script])
+                .creation_flags(CREATE_NO_WINDOW)
+                .status();
+        }
+        #[cfg(target_os = "macos")]
+        {
+            let msg = format!("已保存 {} 并加入剪贴板视频历史", file_name.replace('"', ""));
+            let script = format!(
+                "display notification \"{msg}\" with title \"轻译 · 录屏已完成\""
+            );
+            let _ = std::process::Command::new("osascript")
+                .args(["-e", &script])
+                .status();
+        }
+        #[cfg(not(any(target_os = "windows", target_os = "macos")))]
+        let _ = file_name;
+    });
 }

@@ -76,7 +76,23 @@
       <section id="cl-list" class="cl-list" aria-label="版本更新记录">
         <article class="cl-card">
           <div class="cl-head">
-            <div class="cl-ver">v0.2.61 <span class="cl-tag-latest">Latest</span></div>
+            <div class="cl-ver">v0.2.62 <span class="cl-tag-latest">Latest</span></div>
+            <span class="cl-date">2026-12-30</span>
+          </div>
+          <ul class="cl-body">
+            <li>录屏结束后新增<strong>系统原生桌面通知</strong>（Windows Action Center Toast / macOS 通知中心横幅），并保留应用内 Toast 提示。</li>
+            <li>悬浮录屏控制条新增<strong>「取消并丢弃」</strong>按钮（<code>X</code>），取消后自动删除临时文件且不写入剪贴板历史。</li>
+            <li>多屏场景下点击<strong>「全屏录制」</strong>精准录制光标所在屏幕，不再固定抓取主屏。</li>
+            <li>安全加固：收紧 <code>assetProtocol.scope</code> 至常见用户媒体目录；<code>open_local_file_cmd</code> 增加视频扩展名白名单与 <code>is_file()</code> 校验。</li>
+          </ul>
+          <div class="cl-links">
+            <a class="cl-link" href="https://github.com/Mrooze-zeng/yikra/releases/tag/v0.2.62" target="_blank" rel="noopener">查看 Release</a>
+          </div>
+        </article>
+
+        <article class="cl-card">
+          <div class="cl-head">
+            <div class="cl-ver">v0.2.61</div>
             <span class="cl-date">2026-12-30</span>
           </div>
           <ul class="cl-body">
@@ -246,6 +262,12 @@
         const MIRROR = "https://gh-proxy.com/";
 
         const CURATED_NOTES = {
+          "v0.2.62": [
+            "录屏结束后新增系统原生桌面通知（Windows Action Center Toast / macOS 通知中心横幅），并保留应用内 Toast 提示。",
+            "悬浮录屏控制条新增「取消并丢弃」按钮（X），取消后自动删除临时文件且不写入剪贴板历史。",
+            "多屏场景下点击「全屏录制」精准录制光标所在屏幕，不再固定抓取主屏。",
+            "安全加固：收紧 assetProtocol.scope 至常见用户媒体目录；open_local_file_cmd 增加视频扩展名白名单与 is_file() 校验。",
+          ],
           "v0.2.61": [
             "彻底修复保存偏好设置后重启变回默认值的问题：update_config 改为优先落盘保存，避免单个快捷键冲突或开机启动异常阻断全部配置写入。",
             "register_shortcuts 改为逐个独立注册并汇总冲突提示，单个快捷键（如 Alt+R）被占用不再影响其他快捷键。",

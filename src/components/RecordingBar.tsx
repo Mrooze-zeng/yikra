@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { Square } from "lucide-react";
+import { Square, X } from "lucide-react";
 
 export default function RecordingBar() {
   const [secs, setSecs] = useState(0);
@@ -54,6 +54,17 @@ export default function RecordingBar() {
     }
   };
 
+  const handleCancel = async () => {
+    if (stopping) return;
+    setStopping(true);
+    try {
+      await invoke("cancel_recording_cmd");
+      await getCurrentWindow().hide().catch(() => {});
+    } finally {
+      setStopping(false);
+    }
+  };
+
   return (
     <div className="flex h-screen w-screen select-none items-center justify-center bg-transparent">
       <div
@@ -75,6 +86,15 @@ export default function RecordingBar() {
         >
           <Square className="h-2.5 w-2.5 fill-current" />
           {stopping ? "保存中" : "停止"}
+        </button>
+        <button
+          type="button"
+          onClick={handleCancel}
+          disabled={stopping}
+          title="取消并丢弃录屏"
+          className="flex h-6 w-6 items-center justify-center rounded-full text-neutral-400 transition hover:bg-white/15 hover:text-white disabled:opacity-50"
+        >
+          <X className="h-3.5 w-3.5" />
         </button>
       </div>
     </div>
