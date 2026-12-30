@@ -76,7 +76,22 @@
       <section id="cl-list" class="cl-list" aria-label="版本更新记录">
         <article class="cl-card">
           <div class="cl-head">
-            <div class="cl-ver">v0.2.59 <span class="cl-tag-latest">Latest</span></div>
+            <div class="cl-ver">v0.2.60 <span class="cl-tag-latest">Latest</span></div>
+            <span class="cl-date">2026-12-30</span>
+          </div>
+          <ul class="cl-body">
+            <li>修复偏好设置中切换<strong>「悬浮动作条 / 直接弹出翻译结果」</strong>未立即生效的问题，点击即刻保存并写入配置文件。</li>
+            <li>将<strong>「自动弹出悬浮条」「自动复制译文」「失焦自动隐藏弹窗」</strong>三个开关同步改为即时保存，无需再滚动到底部点击保存。</li>
+            <li>同步更新官网主界面 SVG / PNG 预览图（侧边栏「屏幕录制」徽标更新为 <code>Alt+R</code>）。</li>
+          </ul>
+          <div class="cl-links">
+            <a class="cl-link" href="https://github.com/Mrooze-zeng/yikra/releases/tag/v0.2.60" target="_blank" rel="noopener">查看 Release</a>
+          </div>
+        </article>
+
+        <article class="cl-card">
+          <div class="cl-head">
+            <div class="cl-ver">v0.2.59</div>
             <span class="cl-date">2026-12-30</span>
           </div>
           <ul class="cl-body">
@@ -215,6 +230,11 @@
         const MIRROR = "https://gh-proxy.com/";
 
         const CURATED_NOTES = {
+          "v0.2.60": [
+            "修复偏好设置中切换「悬浮动作条 / 直接弹出翻译结果」未立即生效的问题，点击即刻保存并写入配置文件。",
+            "将「自动弹出悬浮条」「自动复制译文」「失焦自动隐藏弹窗」三个开关同步改为即时保存，无需再滚动到底部点击保存。",
+            "同步更新官网主界面 SVG / PNG 预览图（侧边栏「屏幕录制」徽标更新为 Alt+R）。",
+          ],
           "v0.2.59": [
             "版本更新弹窗直接展示当前版本的具体更新内容（与官网更新日志同源），并附带「完整更新日志 →」快捷入口。",
             "CI 发布流水线自动提取 docs/changelog.html 的版本说明写入 latest.json 与 GitHub Release 正文。",

@@ -460,12 +460,14 @@ export default function SettingsTab({
               <input
                 type="checkbox"
                 checked={config.autoSelectionToolbar}
-                onChange={(e) =>
-                  onChangeConfig({
+                onChange={(e) => {
+                  const next: AppConfig = {
                     ...config,
                     autoSelectionToolbar: e.target.checked,
-                  })
-                }
+                  };
+                  onChangeConfig(next);
+                  invoke("update_config", { config: next }).catch(() => {});
+                }}
                 className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
               />
               {t("pref_auto_toolbar")}
@@ -474,9 +476,14 @@ export default function SettingsTab({
               <input
                 type="checkbox"
                 checked={config.autoCopyResult}
-                onChange={(e) =>
-                  onChangeConfig({ ...config, autoCopyResult: e.target.checked })
-                }
+                onChange={(e) => {
+                  const next: AppConfig = {
+                    ...config,
+                    autoCopyResult: e.target.checked,
+                  };
+                  onChangeConfig(next);
+                  invoke("update_config", { config: next }).catch(() => {});
+                }}
                 className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
               />
               {t("pref_auto_copy")}
@@ -485,9 +492,14 @@ export default function SettingsTab({
               <input
                 type="checkbox"
                 checked={config.hidePopupOnBlur}
-                onChange={(e) =>
-                  onChangeConfig({ ...config, hidePopupOnBlur: e.target.checked })
-                }
+                onChange={(e) => {
+                  const next: AppConfig = {
+                    ...config,
+                    hidePopupOnBlur: e.target.checked,
+                  };
+                  onChangeConfig(next);
+                  invoke("update_config", { config: next }).catch(() => {});
+                }}
                 className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
               />
               {t("pref_hide_blur")}
