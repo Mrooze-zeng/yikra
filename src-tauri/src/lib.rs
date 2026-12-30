@@ -1560,8 +1560,11 @@ pub fn run() {
     let mut builder = tauri::Builder::default();
     #[cfg(desktop)]
     {
-        builder = builder.plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+        builder = builder.plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
             show_main_window(app);
+            if args.iter().any(|a| a == "--open-clipboard") {
+                let _ = app.emit("open-clipboard-tab", ());
+            }
         }));
     }
 

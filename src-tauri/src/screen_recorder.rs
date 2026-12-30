@@ -501,14 +501,28 @@ fn notify_recording_saved(path: &str) {
             use std::os::windows::process::CommandExt;
             const CREATE_NO_WINDOW: u32 = 0x0800_0000;
             let safe_name = file_name.replace('\'', "");
+            let exe_path = std::env::current_exe()
+                .ok()
+                .map(|p| p.to_string_lossy().replace('\'', "''"))
+                .unwrap_or_default();
+            // 监听 Toast Activated 事件：用户点击通知时唤起已运行的单实例并切到剪贴板页
             let script = format!(
                 "[Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime] > $null; \
                  $xml = [Windows.UI.Notifications.ToastNotificationManager]::GetTemplateContent([Windows.UI.Notifications.ToastTemplateType]::ToastText02); \
                  $texts = $xml.GetElementsByTagName('text'); \
                  $texts.Item(0).AppendChild($xml.CreateTextNode('轻译 · 录屏已完成')) > $null; \
-                 $texts.Item(1).AppendChild($xml.CreateTextNode('已保存 {safe_name} 并加入剪贴板视频历史')) > $null; \
+                 $texts.Item(1).AppendChild($xml.CreateTextNode('已保存 {safe_name}（点击打开剪贴板）')) > $null; \
                  $toast = [Windows.UI.Notifications.ToastNotification]::new($xml); \
-                 [Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier('cn.v-hiker.translator').Show($toast)"
+                 $script:done = $false; \
+                 Register-ObjectEvent -InputObject $toast -EventName Activated -Action {{ \
+                   $exe = '{exe_path}'; \
+                   if ($exe -and (Test-Path $exe)) {{ Start-Process -FilePath $exe -ArgumentList '--open-clipboard' }} \
+                   $script:done = $true; \
+                 }} > $null; \
+                 Register-ObjectEvent -InputObject $toast -EventName Dismissed -Action {{ $script:done = $true }} > $null; \
+                 [Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier('cn.v-hiker.translator').Show($toast); \
+                 $deadline = (Get-Date).AddSeconds(25); \
+                 while (-not $script:done -and (Get-Date) -lt $deadline) {{ Start-Sleep -Milliseconds 200 }}"
             );
             let _ = std::process::Command::new("powershell")
                 .args(["-NoProfile", "-WindowStyle", "Hidden", "-Command", &script])
@@ -518,12 +532,27 @@ fn notify_recording_saved(path: &str) {
         #[cfg(target_os = "macos")]
         {
             let msg = format!("已保存 {} 并加入剪贴板视频历史", file_name.replace('"', ""));
-            let script = format!(
-                "display notification \"{msg}\" with title \"轻译 · 录屏已完成\""
-            );
-            let _ = std::process::Command::new("osascript")
-                .args(["-e", &script])
-                .status();
+            // 优先使用 terminal-notifier 支持点击直达应用，缺失时回退原生 osascript 通知
+            let tn_ok = std::process::Command::new("terminal-notifier")
+                .args([
+                    "-title",
+                    "轻译 · 录屏已完成",
+                    "-message",
+                    &msg,
+                    "-activate",
+                    "cn.v-hiker.translator",
+                ])
+                .status()
+                .map(|s| s.success())
+                .unwrap_or(false);
+            if !tn_ok {
+                let script = format!(
+                    "display notification \"{msg}\" with title \"轻译 · 录屏已完成\""
+                );
+                let _ = std::process::Command::new("osascript")
+                    .args(["-e", &script])
+                    .status();
+            }
         }
         #[cfg(not(any(target_os = "windows", target_os = "macos")))]
         let _ = file_name;

@@ -273,6 +273,7 @@ export default function MainWindow() {
     let unlistenRec: (() => void) | undefined;
     let unlistenErr: (() => void) | undefined;
     let unlistenSaved: (() => void) | undefined;
+    let unlistenOpenClip: (() => void) | undefined;
     listen<{ recording: boolean; elapsedSecs: number }>("recording-status-changed", (event) => {
       setRecording(Boolean(event.payload.recording));
       setRecordingSecs(event.payload.elapsedSecs || 0);
@@ -289,10 +290,16 @@ export default function MainWindow() {
     }).then((fn) => {
       unlistenSaved = fn;
     });
+    listen("open-clipboard-tab", () => {
+      setActiveTab("clipboard");
+    }).then((fn) => {
+      unlistenOpenClip = fn;
+    });
     return () => {
       if (unlistenRec) unlistenRec();
       if (unlistenErr) unlistenErr();
       if (unlistenSaved) unlistenSaved();
+      if (unlistenOpenClip) unlistenOpenClip();
     };
   }, []);
 

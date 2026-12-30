@@ -467,11 +467,7 @@ export default function SettingsTab({
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               <button
                 type="button"
-                onClick={() => {
-                  const next: AppConfig = { ...config, selectionMode: "toolbar" };
-                  onChangeConfig(next);
-                  invoke("update_config", { config: next }).catch(() => {});
-                }}
+                onClick={() => persistConfig({ ...config, selectionMode: "toolbar" })}
                 className={`rounded-xl border px-3 py-2 text-left text-xs transition ${
                   config.selectionMode === "toolbar"
                     ? "border-indigo-400 bg-indigo-50 text-indigo-700 dark:border-indigo-400/60 dark:bg-indigo-500/20 dark:text-indigo-300"
@@ -485,11 +481,7 @@ export default function SettingsTab({
               </button>
               <button
                 type="button"
-                onClick={() => {
-                  const next: AppConfig = { ...config, selectionMode: "popup" };
-                  onChangeConfig(next);
-                  invoke("update_config", { config: next }).catch(() => {});
-                }}
+                onClick={() => persistConfig({ ...config, selectionMode: "popup" })}
                 className={`rounded-xl border px-3 py-2 text-left text-xs transition ${
                   config.selectionMode === "popup"
                     ? "border-indigo-400 bg-indigo-50 text-indigo-700 dark:border-indigo-400/60 dark:bg-indigo-500/20 dark:text-indigo-300"
@@ -509,14 +501,9 @@ export default function SettingsTab({
               <input
                 type="checkbox"
                 checked={config.autoSelectionToolbar}
-                onChange={(e) => {
-                  const next: AppConfig = {
-                    ...config,
-                    autoSelectionToolbar: e.target.checked,
-                  };
-                  onChangeConfig(next);
-                  invoke("update_config", { config: next }).catch(() => {});
-                }}
+                onChange={(e) =>
+                  persistConfig({ ...config, autoSelectionToolbar: e.target.checked })
+                }
                 className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
               />
               {t("pref_auto_toolbar")}
@@ -525,14 +512,9 @@ export default function SettingsTab({
               <input
                 type="checkbox"
                 checked={config.autoCopyResult}
-                onChange={(e) => {
-                  const next: AppConfig = {
-                    ...config,
-                    autoCopyResult: e.target.checked,
-                  };
-                  onChangeConfig(next);
-                  invoke("update_config", { config: next }).catch(() => {});
-                }}
+                onChange={(e) =>
+                  persistConfig({ ...config, autoCopyResult: e.target.checked })
+                }
                 className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
               />
               {t("pref_auto_copy")}
@@ -541,14 +523,9 @@ export default function SettingsTab({
               <input
                 type="checkbox"
                 checked={config.hidePopupOnBlur}
-                onChange={(e) => {
-                  const next: AppConfig = {
-                    ...config,
-                    hidePopupOnBlur: e.target.checked,
-                  };
-                  onChangeConfig(next);
-                  invoke("update_config", { config: next }).catch(() => {});
-                }}
+                onChange={(e) =>
+                  persistConfig({ ...config, hidePopupOnBlur: e.target.checked })
+                }
                 className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
               />
               {t("pref_hide_blur")}
@@ -717,32 +694,40 @@ export default function SettingsTab({
           )}
         </section>
 
-        {/* 自动保存状态提示 */}
+        {/* 自动保存状态提示（顶部/底部均可随时看到右下角浮窗提醒） */}
         <div className="flex items-center justify-between pb-4 text-xs">
-          <div className="flex items-center gap-1.5 text-slate-400 dark:text-neutral-500">
-            {(configError || autoSaveError) ? (
-              <span className="text-rose-600 dark:text-rose-400">
-                {autoSaveError || configError}
-              </span>
-            ) : autoSaveState === "saving" ? (
-              <>
-                <Loader2 className="h-3.5 w-3.5 animate-spin text-indigo-500" />
-                <span>正在自动保存…</span>
-              </>
-            ) : (autoSaveState === "saved" || savedNotice) ? (
-              <>
-                <Check className="h-3.5 w-3.5 text-emerald-500" />
-                <span className="text-emerald-600 dark:text-emerald-400">
-                  {savedNotice || "更改已自动保存"}
-                </span>
-              </>
-            ) : (
-              <span>所有更改会自动保存并立即生效</span>
-            )}
-          </div>
+          <span className="text-slate-400 dark:text-neutral-500">
+            所有更改会自动保存并立即生效
+          </span>
           <span className="hidden" aria-hidden="true">{Boolean(onSaveConfig)}</span>
         </div>
       </div>
+
+      {(configError || autoSaveError || autoSaveState === "saving" || autoSaveState === "saved" || savedNotice) && (
+        <div
+          className={`fixed bottom-5 right-5 z-50 flex max-w-sm items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-medium shadow-lg backdrop-blur-md transition ${
+            (configError || autoSaveError)
+              ? "border-rose-200 bg-rose-50/95 text-rose-700 dark:border-rose-500/40 dark:bg-rose-950/90 dark:text-rose-200"
+              : autoSaveState === "saving"
+              ? "border-slate-200 bg-white/95 text-slate-600 dark:border-white/15 dark:bg-[#18181b]/95 dark:text-neutral-300"
+              : "border-emerald-200 bg-emerald-50/95 text-emerald-700 dark:border-emerald-500/40 dark:bg-emerald-950/90 dark:text-emerald-200"
+          }`}
+        >
+          {(configError || autoSaveError) ? (
+            <span>{autoSaveError || configError}</span>
+          ) : autoSaveState === "saving" ? (
+            <>
+              <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-indigo-500" />
+              <span>正在自动保存…</span>
+            </>
+          ) : (
+            <>
+              <Check className="h-3.5 w-3.5 shrink-0 text-emerald-500" />
+              <span>{savedNotice || "更改已自动保存并生效"}</span>
+            </>
+          )}
+        </div>
+      )}
     </div>
   );
 }

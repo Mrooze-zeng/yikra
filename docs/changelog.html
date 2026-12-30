@@ -76,7 +76,22 @@
       <section id="cl-list" class="cl-list" aria-label="版本更新记录">
         <article class="cl-card">
           <div class="cl-head">
-            <div class="cl-ver">v0.2.63 <span class="cl-tag-latest">Latest</span></div>
+            <div class="cl-ver">v0.2.64 <span class="cl-tag-latest">Latest</span></div>
+            <span class="cl-date">2026-12-30</span>
+          </div>
+          <ul class="cl-body">
+            <li>点击录屏完成系统通知可<strong>直接唤起应用并切换到剪贴板页</strong>（Windows 监听 Toast <code>Activated</code> 通过单实例 <code>--open-clipboard</code> 唤起；macOS 优先 <code>terminal-notifier -activate</code>，缺失时回退 <code>osascript</code>）。</li>
+            <li>偏好设置更改提醒升级为<strong>右下角固定悬浮 Toast</strong>（<code>正在自动保存…</code> / <code>更改已自动保存并生效</code> / 错误提示），滚动到任意位置均清晰可见。</li>
+            <li>全部划词行为开关统一接入 <code>persistConfig</code>，确保每次改动都即时保存并弹出提醒。</li>
+          </ul>
+          <div class="cl-links">
+            <a class="cl-link" href="https://github.com/Mrooze-zeng/yikra/releases/tag/v0.2.64" target="_blank" rel="noopener">查看 Release</a>
+          </div>
+        </article>
+
+        <article class="cl-card">
+          <div class="cl-head">
+            <div class="cl-ver">v0.2.63</div>
             <span class="cl-date">2026-12-30</span>
           </div>
           <ul class="cl-body">
@@ -277,6 +292,11 @@
         const MIRROR = "https://gh-proxy.com/";
 
         const CURATED_NOTES = {
+          "v0.2.64": [
+            "点击录屏完成系统通知可直接唤起应用并切换到剪贴板页（Windows 监听 Toast Activated 通过单实例 --open-clipboard 唤起；macOS 优先 terminal-notifier -activate，缺失时回退 osascript）。",
+            "偏好设置更改提醒升级为右下角固定悬浮 Toast（正在自动保存… / 更改已自动保存并生效 / 错误提示），滚动到任意位置均清晰可见。",
+            "全部划词行为开关统一接入 persistConfig，确保每次改动都即时保存并弹出提醒。",
+          ],
           "v0.2.63": [
             "偏好设置全面改为全自动保存，移除手动「保存设置」按钮，更改任意开关、下拉项或快捷键后立即保存生效。",
             "视觉 OCR 文本输入框（Base URL、API Key、模型名）采用 450ms 防抖自动保存，避免输入时频繁写入。",
