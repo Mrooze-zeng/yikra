@@ -76,7 +76,22 @@
       <section id="cl-list" class="cl-list" aria-label="版本更新记录">
         <article class="cl-card">
           <div class="cl-head">
-            <div class="cl-ver">v0.2.62 <span class="cl-tag-latest">Latest</span></div>
+            <div class="cl-ver">v0.2.63 <span class="cl-tag-latest">Latest</span></div>
+            <span class="cl-date">2026-12-30</span>
+          </div>
+          <ul class="cl-body">
+            <li>偏好设置全面改为<strong>全自动保存</strong>，移除手动「保存设置」按钮，更改任意开关、下拉项或快捷键后立即保存生效。</li>
+            <li>视觉 OCR 文本输入框（Base URL、API Key、模型名）采用 450ms 防抖自动保存，避免输入时频繁写入。</li>
+            <li>底部新增实时自动保存状态提示（<code>正在自动保存…</code> / <code>更改已自动保存</code> / 错误提示）。</li>
+          </ul>
+          <div class="cl-links">
+            <a class="cl-link" href="https://github.com/Mrooze-zeng/yikra/releases/tag/v0.2.63" target="_blank" rel="noopener">查看 Release</a>
+          </div>
+        </article>
+
+        <article class="cl-card">
+          <div class="cl-head">
+            <div class="cl-ver">v0.2.62</div>
             <span class="cl-date">2026-12-30</span>
           </div>
           <ul class="cl-body">
@@ -262,6 +277,11 @@
         const MIRROR = "https://gh-proxy.com/";
 
         const CURATED_NOTES = {
+          "v0.2.63": [
+            "偏好设置全面改为全自动保存，移除手动「保存设置」按钮，更改任意开关、下拉项或快捷键后立即保存生效。",
+            "视觉 OCR 文本输入框（Base URL、API Key、模型名）采用 450ms 防抖自动保存，避免输入时频繁写入。",
+            "底部新增实时自动保存状态提示（正在自动保存… / 更改已自动保存 / 错误提示）。",
+          ],
           "v0.2.62": [
             "录屏结束后新增系统原生桌面通知（Windows Action Center Toast / macOS 通知中心横幅），并保留应用内 Toast 提示。",
             "悬浮录屏控制条新增「取消并丢弃」按钮（X），取消后自动删除临时文件且不写入剪贴板历史。",

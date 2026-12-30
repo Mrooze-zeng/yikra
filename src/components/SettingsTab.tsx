@@ -1,5 +1,6 @@
+import { useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
-import { Download, ExternalLink, Loader2, Monitor, Moon, RefreshCw, RotateCcw, Sun } from "lucide-react";
+import { Check, Download, ExternalLink, Loader2, Monitor, Moon, RefreshCw, RotateCcw, Sun } from "lucide-react";
 import { Update } from "@tauri-apps/plugin-updater";
 import { AppConfig, OcrLanguage, ThemeMode, UiLangMode } from "../types";
 import { DEFAULT_CONFIG, OCR_PRESETS } from "../constants/config";
@@ -45,10 +46,53 @@ export default function SettingsTab({
 }: SettingsTabProps) {
   const { t, setUiLang } = useI18n();
   const macOS = isMacOS();
+  const [autoSaveState, setAutoSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
+  const [autoSaveError, setAutoSaveError] = useState<string | null>(null);
+  const debounceTimerRef = useRef<number | null>(null);
+  const savedResetTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (debounceTimerRef.current !== null) window.clearTimeout(debounceTimerRef.current);
+      if (savedResetTimerRef.current !== null) window.clearTimeout(savedResetTimerRef.current);
+    };
+  }, []);
+
+  const writeConfigNow = (next: AppConfig) => {
+    setAutoSaveState("saving");
+    setAutoSaveError(null);
+    invoke("update_config", { config: next })
+      .then(() => {
+        setAutoSaveState("saved");
+        if (savedResetTimerRef.current !== null) window.clearTimeout(savedResetTimerRef.current);
+        savedResetTimerRef.current = window.setTimeout(() => {
+          setAutoSaveState("idle");
+        }, 1800);
+      })
+      .catch((err) => {
+        setAutoSaveState("error");
+        setAutoSaveError(String(err));
+      });
+  };
 
   const persistConfig = (next: AppConfig) => {
     onChangeConfig(next);
-    invoke("update_config", { config: next }).catch(() => {});
+    if (debounceTimerRef.current !== null) {
+      window.clearTimeout(debounceTimerRef.current);
+      debounceTimerRef.current = null;
+    }
+    writeConfigNow(next);
+  };
+
+  const persistConfigDebounced = (next: AppConfig) => {
+    onChangeConfig(next);
+    if (debounceTimerRef.current !== null) {
+      window.clearTimeout(debounceTimerRef.current);
+    }
+    debounceTimerRef.current = window.setTimeout(() => {
+      debounceTimerRef.current = null;
+      writeConfigNow(next);
+    }, 450);
   };
 
   return (
@@ -216,7 +260,7 @@ export default function SettingsTab({
               type="checkbox"
               checked={config.autoCheckUpdate}
               onChange={(e) =>
-                onChangeConfig({ ...config, autoCheckUpdate: e.target.checked })
+                persistConfig({ ...config, autoCheckUpdate: e.target.checked })
               }
               className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
             />
@@ -268,7 +312,7 @@ export default function SettingsTab({
               <button
                 type="button"
                 onClick={() =>
-                  onChangeConfig({
+                  persistConfig({
                     ...config,
                     selectionShortcut: DEFAULT_CONFIG.selectionShortcut,
                     screenshotShortcut: DEFAULT_CONFIG.screenshotShortcut,
@@ -291,7 +335,7 @@ export default function SettingsTab({
               defaultValue={DEFAULT_CONFIG.selectionShortcut}
               macOS={macOS}
               onChange={(next) =>
-                onChangeConfig({ ...config, selectionShortcut: next })
+                persistConfig({ ...config, selectionShortcut: next })
               }
             />
             <ShortcutRecorder
@@ -300,7 +344,7 @@ export default function SettingsTab({
               defaultValue={DEFAULT_CONFIG.screenshotShortcut}
               macOS={macOS}
               onChange={(next) =>
-                onChangeConfig({ ...config, screenshotShortcut: next })
+                persistConfig({ ...config, screenshotShortcut: next })
               }
             />
             <ShortcutRecorder
@@ -309,7 +353,7 @@ export default function SettingsTab({
               defaultValue={DEFAULT_CONFIG.clipboardShortcut}
               macOS={macOS}
               onChange={(next) =>
-                onChangeConfig({ ...config, clipboardShortcut: next })
+                persistConfig({ ...config, clipboardShortcut: next })
               }
             />
             <ShortcutRecorder
@@ -318,7 +362,7 @@ export default function SettingsTab({
               defaultValue={DEFAULT_CONFIG.recordingShortcut}
               macOS={macOS}
               onChange={(next) =>
-                onChangeConfig({ ...config, recordingShortcut: next })
+                persistConfig({ ...config, recordingShortcut: next })
               }
             />
           </div>
@@ -526,7 +570,7 @@ export default function SettingsTab({
           <div className="mb-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
             <button
               type="button"
-              onClick={() => onChangeConfig({ ...config, ocrEngine: "offline" })}
+              onClick={() => persistConfig({ ...config, ocrEngine: "offline" })}
               className={`rounded-xl border px-3 py-2 text-left text-xs transition ${
                 config.ocrEngine === "offline"
                   ? "border-indigo-400 bg-indigo-50 text-indigo-700 dark:border-indigo-400/60 dark:bg-indigo-500/20 dark:text-indigo-300"
@@ -540,7 +584,7 @@ export default function SettingsTab({
             </button>
             <button
               type="button"
-              onClick={() => onChangeConfig({ ...config, ocrEngine: "vision" })}
+              onClick={() => persistConfig({ ...config, ocrEngine: "vision" })}
               className={`rounded-xl border px-3 py-2 text-left text-xs transition ${
                 config.ocrEngine === "vision"
                   ? "border-indigo-400 bg-indigo-50 text-indigo-700 dark:border-indigo-400/60 dark:bg-indigo-500/20 dark:text-indigo-300"
@@ -561,7 +605,7 @@ export default function SettingsTab({
                   <button
                     key={preset.name}
                     onClick={() =>
-                      onChangeConfig({
+                      persistConfig({
                         ...config,
                         ocrBaseUrl: preset.baseUrl,
                         ocrModel: preset.model,
@@ -582,7 +626,7 @@ export default function SettingsTab({
                   <input
                     value={config.ocrBaseUrl}
                     onChange={(e) =>
-                      onChangeConfig({ ...config, ocrBaseUrl: e.target.value })
+                      persistConfigDebounced({ ...config, ocrBaseUrl: e.target.value })
                     }
                     placeholder="https://api.openai.com/v1"
                     className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-indigo-400 select-text dark:border-white/10 dark:bg-[#111113] dark:text-neutral-100 dark:placeholder:text-neutral-500"
@@ -597,7 +641,7 @@ export default function SettingsTab({
                       type="password"
                       value={config.ocrApiKey}
                       onChange={(e) =>
-                        onChangeConfig({ ...config, ocrApiKey: e.target.value })
+                        persistConfigDebounced({ ...config, ocrApiKey: e.target.value })
                       }
                       placeholder="sk-..."
                       className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-indigo-400 select-text dark:border-white/10 dark:bg-[#111113] dark:text-neutral-100 dark:placeholder:text-neutral-500"
@@ -610,7 +654,7 @@ export default function SettingsTab({
                     <input
                       value={config.ocrModel}
                       onChange={(e) =>
-                        onChangeConfig({ ...config, ocrModel: e.target.value })
+                        persistConfigDebounced({ ...config, ocrModel: e.target.value })
                       }
                       placeholder="gpt-4o-mini"
                       className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-indigo-400 select-text dark:border-white/10 dark:bg-[#111113] dark:text-neutral-100 dark:placeholder:text-neutral-500"
@@ -629,7 +673,7 @@ export default function SettingsTab({
                   <select
                     value={config.ocrLang}
                     onChange={(e) =>
-                      onChangeConfig({ ...config, ocrLang: e.target.value })
+                      persistConfig({ ...config, ocrLang: e.target.value })
                     }
                     className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-indigo-400 dark:border-white/10 dark:bg-[#111113] dark:text-neutral-100"
                   >
@@ -673,18 +717,30 @@ export default function SettingsTab({
           )}
         </section>
 
-        {/* 保存按钮与状态 */}
-        <div className="flex items-center justify-between pb-4">
-          <div className="text-xs">
-            {configError && <span className="text-rose-600">{configError}</span>}
-            {savedNotice && <span className="text-emerald-600">{savedNotice}</span>}
+        {/* 自动保存状态提示 */}
+        <div className="flex items-center justify-between pb-4 text-xs">
+          <div className="flex items-center gap-1.5 text-slate-400 dark:text-neutral-500">
+            {(configError || autoSaveError) ? (
+              <span className="text-rose-600 dark:text-rose-400">
+                {autoSaveError || configError}
+              </span>
+            ) : autoSaveState === "saving" ? (
+              <>
+                <Loader2 className="h-3.5 w-3.5 animate-spin text-indigo-500" />
+                <span>正在自动保存…</span>
+              </>
+            ) : (autoSaveState === "saved" || savedNotice) ? (
+              <>
+                <Check className="h-3.5 w-3.5 text-emerald-500" />
+                <span className="text-emerald-600 dark:text-emerald-400">
+                  {savedNotice || "更改已自动保存"}
+                </span>
+              </>
+            ) : (
+              <span>所有更改会自动保存并立即生效</span>
+            )}
           </div>
-          <button
-            onClick={onSaveConfig}
-            className="rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-medium text-white shadow-sm transition hover:bg-indigo-700"
-          >
-            {t("save_settings")}
-          </button>
+          <span className="hidden" aria-hidden="true">{Boolean(onSaveConfig)}</span>
         </div>
       </div>
     </div>
