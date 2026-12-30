@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-import { Check, Clipboard, Copy, Languages } from "lucide-react";
+import { Check, Clipboard, Copy, Languages, MessageSquareReply } from "lucide-react";
 import { useI18n } from "../i18n";
 
 export default function SelectionToolbar() {
@@ -60,6 +60,11 @@ export default function SelectionToolbar() {
     invoke("toolbar_translate_cmd").catch(() => {});
   };
 
+  const handleReply = () => {
+    setCopied(false);
+    invoke("toolbar_reply_cmd").catch(() => {});
+  };
+
   const handleCopy = async () => {
     try {
       await invoke("toolbar_copy_cmd");
@@ -98,6 +103,19 @@ export default function SelectionToolbar() {
           }`}
         >
           <Languages className="h-[16px] w-[16px]" strokeWidth={1.9} />
+        </button>
+
+        <button
+          onClick={handleReply}
+          title="回复建议"
+          aria-label="回复建议"
+          className={`flex h-8 w-8 items-center justify-center rounded-[8px] outline-none active:scale-95 ${
+            isDark
+              ? "text-neutral-200 hover:bg-white/10 hover:text-white"
+              : "text-slate-700 hover:bg-slate-100 hover:text-slate-950"
+          }`}
+        >
+          <MessageSquareReply className="h-[15px] w-[15px]" strokeWidth={1.9} />
         </button>
 
         <button

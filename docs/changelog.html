@@ -76,7 +76,21 @@
       <section id="cl-list" class="cl-list" aria-label="版本更新记录">
         <article class="cl-card">
           <div class="cl-head">
-            <div class="cl-ver">v0.2.66 <span class="cl-tag-latest">Latest</span></div>
+            <div class="cl-ver">v0.2.67 <span class="cl-tag-latest">Latest</span></div>
+            <span class="cl-date">2026-12-30</span>
+          </div>
+          <ul class="cl-body">
+            <li>悬浮胶囊新增<strong>「回复建议」</strong>按钮（宽度调至 <code>152px</code>），选中同事消息一键生成：<strong>对方意思概括</strong> + <strong>3 种风格回复建议</strong>（每条一键复制）+ <strong>重点表达用法说明</strong>。</li>
+            <li>已配置 API Key 时调用 OpenAI 兼容接口定制生成；未配置时自动回退为<strong>免费翻译 + 场景模板</strong>（自动识别 ticket/assign/refactor、PR/review、meeting/call 等场景），开箱即用。</li>
+          </ul>
+          <div class="cl-links">
+            <a class="cl-link" href="https://github.com/Mrooze-zeng/yikra/releases/tag/v0.2.67" target="_blank" rel="noopener">查看 Release</a>
+          </div>
+        </article>
+
+        <article class="cl-card">
+          <div class="cl-head">
+            <div class="cl-ver">v0.2.66</div>
             <span class="cl-date">2026-12-30</span>
           </div>
           <ul class="cl-body">
@@ -321,6 +335,10 @@
         const MIRROR = "https://gh-proxy.com/";
 
         const CURATED_NOTES = {
+          "v0.2.67": [
+            "悬浮胶囊新增「回复建议」按钮（宽度调至 152px），选中同事消息一键生成：对方意思概括 + 3 种风格回复建议（每条一键复制）+ 重点表达用法说明。",
+            "已配置 API Key 时调用 OpenAI 兼容接口定制生成；未配置时自动回退为免费翻译 + 场景模板（ticket/PR/meeting 等），开箱即用。",
+          ],
           "v0.2.66": [
             "修复「浅色 → 跟随系统」后窗口主体已变深、但顶部原生标题栏仍为白色的问题。",
             "set_theme_cmd 改为先读取真实系统深浅色并更新 EFFECTIVE_DARK，再同步主窗口原生标题栏与所有辅助窗口。",

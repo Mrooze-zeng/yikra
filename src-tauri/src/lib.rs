@@ -33,7 +33,10 @@ use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent}
 use tauri::{AppHandle, Emitter, Manager, PhysicalPosition, State, WindowEvent};
 use tauri_plugin_autostart::{MacosLauncher, ManagerExt};
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutState};
-use translator::{ocr_and_translate_image, translate_text, TranslationResult};
+use translator::{
+    generate_reply_suggestions, ocr_and_translate_image, translate_text, ReplyResult,
+    TranslationResult,
+};
 
 /// 缓存最近一次划词捕获的文本，供动作条「翻译 / 复制」按钮直接消费。
 #[derive(Default)]
@@ -52,6 +55,15 @@ struct PopupPayload {
     engine: String,
     loading: bool,
     error: Option<String>,
+}
+
+#[derive(Clone, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+struct ReplyPayload {
+    source_text: String,
+    loading: bool,
+    error: Option<String>,
+    result: Option<ReplyResult>,
 }
 
 fn show_main_window(app: &AppHandle) {
@@ -1333,6 +1345,57 @@ fn toolbar_translate_cmd(app: AppHandle, state: State<'_, SelectionState>) {
     }
 }
 
+fn reply_text_into_popup(app: AppHandle, selected: String) {
+    let cfg = load_config(&app);
+    show_popup_near_cursor(&app);
+    let _ = app.emit(
+        "popup-reply-update",
+        ReplyPayload {
+            source_text: selected.clone(),
+            loading: true,
+            error: None,
+            result: None,
+        },
+    );
+    tauri::async_runtime::spawn(async move {
+        match generate_reply_suggestions(&selected, &cfg).await {
+            Ok(result) => {
+                let _ = app.emit(
+                    "popup-reply-update",
+                    ReplyPayload {
+                        source_text: selected,
+                        loading: false,
+                        error: None,
+                        result: Some(result),
+                    },
+                );
+            }
+            Err(err) => {
+                let _ = app.emit(
+                    "popup-reply-update",
+                    ReplyPayload {
+                        source_text: selected,
+                        loading: false,
+                        error: Some(err),
+                        result: None,
+                    },
+                );
+            }
+        }
+    });
+}
+
+#[tauri::command]
+fn toolbar_reply_cmd(app: AppHandle, state: State<'_, SelectionState>) {
+    let text = state.text.lock().map(|g| g.clone()).unwrap_or_default();
+    if let Some(toolbar) = app.get_webview_window("toolbar") {
+        let _ = toolbar.hide();
+    }
+    if !text.trim().is_empty() {
+        reply_text_into_popup(app, text);
+    }
+}
+
 #[tauri::command]
 fn toolbar_copy_cmd(state: State<'_, SelectionState>) -> Result<(), String> {
     let text = state
@@ -1803,6 +1866,7 @@ pub fn run() {
             hide_toolbar_cmd,
             reveal_toolbar_cmd,
             toolbar_translate_cmd,
+            toolbar_reply_cmd,
             toolbar_copy_cmd,
             toolbar_paste_cmd,
             open_settings_cmd,

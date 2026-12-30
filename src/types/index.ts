@@ -61,6 +61,30 @@ export interface PopupPayload {
   error: string | null;
 }
 
+export interface ReplyOption {
+  label: string;
+  text: string;
+}
+
+export interface UsageNote {
+  term: string;
+  note: string;
+}
+
+export interface ReplyResult {
+  summary: string;
+  suggestions: ReplyOption[];
+  usageNotes: UsageNote[];
+  isAi: boolean;
+}
+
+export interface ReplyPayload {
+  sourceText: string;
+  loading: boolean;
+  error: string | null;
+  result: ReplyResult | null;
+}
+
 export interface ClipboardHistoryItem {
   id: string;
   kind: "text" | "image" | "video";

@@ -13,13 +13,14 @@ import {
   ExternalLink,
   Languages,
   Loader2,
+  MessageSquareReply,
   Pin,
   SlidersHorizontal,
   Volume2,
   WrapText,
   X,
 } from "lucide-react";
-import { AppConfig, PopupPayload, TranslationResult } from "../types";
+import { AppConfig, PopupPayload, ReplyPayload, TranslationResult } from "../types";
 import BrandLogo from "./BrandLogo";
 import { useI18n } from "../i18n";
 import {
@@ -46,6 +47,7 @@ const MAC_SCREEN_CAPTURE_PERMISSION_ERROR = "macos-screen-capture-permission-req
 export default function TranslatorPopup() {
   const { t } = useI18n();
   const [payload, setPayload] = useState<PopupPayload>(INITIAL_PAYLOAD);
+  const [replyState, setReplyState] = useState<ReplyPayload | null>(null);
   const [draftText, setDraftText] = useState("");
   const [sourceLang, setSourceLang] = useState("auto");
   const [targetLang, setTargetLang] = useState("zh-CN");
@@ -90,10 +92,12 @@ export default function TranslatorPopup() {
       .catch(() => {});
 
     let unlistenUpdate: (() => void) | undefined;
+    let unlistenReply: (() => void) | undefined;
     let unlistenFocus: (() => void) | undefined;
 
     listen<PopupPayload>("popup-update", (event) => {
       const next = event.payload;
+      setReplyState(null);
       setPayload(next);
       setDraftText(next.sourceText);
       if (next.targetLang) setTargetLang(next.targetLang);
@@ -101,6 +105,14 @@ export default function TranslatorPopup() {
       setCopiedKey(null);
     }).then((fn) => {
       unlistenUpdate = fn;
+    });
+
+    listen<ReplyPayload>("popup-reply-update", (event) => {
+      setReplyState(event.payload);
+      setDraftText(event.payload.sourceText);
+      setCopiedKey(null);
+    }).then((fn) => {
+      unlistenReply = fn;
     });
 
     try {
@@ -121,6 +133,7 @@ export default function TranslatorPopup() {
 
     return () => {
       if (unlistenUpdate) unlistenUpdate();
+      if (unlistenReply) unlistenReply();
       if (unlistenFocus) unlistenFocus();
     };
   }, []);
@@ -379,7 +392,90 @@ export default function TranslatorPopup() {
           </select>
         </section>
 
-        {/* 翻译结果卡片 */}
+        {/* 翻译结果卡片 / 回复建议卡片 */}
+        {replyState ? (
+          <section className="flex flex-1 flex-col overflow-hidden rounded-xl border border-black/10 bg-neutral-50 dark:border-white/10 dark:bg-[#1b1b1e]">
+            <div className="flex items-center justify-between border-b border-black/5 px-3 py-2 text-xs dark:border-white/5">
+              <div className="flex items-center gap-1.5 font-medium text-neutral-700 dark:text-neutral-200">
+                <MessageSquareReply className="h-3.5 w-3.5 text-indigo-500" />
+                <span>回复建议</span>
+                {replyState.result && (
+                  <span className="rounded bg-indigo-500/15 px-1.5 py-0.5 text-[10px] text-indigo-600 dark:text-indigo-300">
+                    {replyState.result.isAi ? "AI 定制" : "模板"}
+                  </span>
+                )}
+              </div>
+              {replyState.loading && (
+                <Loader2 className="h-3.5 w-3.5 animate-spin text-amber-500" />
+              )}
+            </div>
+            <div className="flex-1 space-y-3 overflow-y-auto px-3 py-2.5 text-xs leading-relaxed">
+              {replyState.loading ? (
+                <div className="py-6 text-center text-neutral-500 dark:text-neutral-400">
+                  正在分析对方意思并生成回复建议…
+                </div>
+              ) : replyState.error ? (
+                <div className="text-rose-500 dark:text-rose-400">
+                  {replyState.error}
+                </div>
+              ) : replyState.result ? (
+                <>
+                  <p className="text-neutral-800 select-text dark:text-neutral-100">
+                    {replyState.result.summary}
+                  </p>
+                  <div className="space-y-2">
+                    {replyState.result.suggestions.map((opt, idx) => (
+                      <div key={idx} className="space-y-1">
+                        <div className="font-semibold text-neutral-700 dark:text-neutral-200">
+                          {opt.label}：
+                        </div>
+                        <div className="flex items-start justify-between gap-2 rounded-lg border-l-2 border-indigo-500 bg-black/[0.03] px-2.5 py-1.5 dark:bg-white/[0.04]">
+                          <span className="select-text text-neutral-800 dark:text-neutral-200">
+                            {opt.text}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => handleCopy(opt.text, `reply-${idx}`)}
+                            title="复制此回复"
+                            className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded text-neutral-400 transition hover:bg-black/10 hover:text-neutral-900 dark:hover:bg-white/10 dark:hover:text-white"
+                          >
+                            {copiedKey === `reply-${idx}` ? (
+                              <Check className="h-3.5 w-3.5 text-emerald-500" />
+                            ) : (
+                              <Copy className="h-3.5 w-3.5" />
+                            )}
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                  {replyState.result.usageNotes.length > 0 && (
+                    <div className="space-y-1 border-t border-black/5 pt-2 dark:border-white/5">
+                      <div className="font-semibold text-neutral-700 dark:text-neutral-200">
+                        用法说明：
+                      </div>
+                      <ul className="list-disc space-y-1 pl-4 text-neutral-600 dark:text-neutral-300">
+                        {replyState.result.usageNotes.map((u, idx) => (
+                          <li key={idx}>
+                            <span className="font-semibold text-neutral-900 dark:text-neutral-100">
+                              {u.term}
+                            </span>
+                            ：{u.note}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                  {!replyState.result.isAi && (
+                    <p className="text-[11px] text-neutral-400 dark:text-neutral-500">
+                      提示：在「偏好设置 → 视觉/AI 接口」填写 API Key 后，可自动生成更贴合上下文的 AI 定制回复。
+                    </p>
+                  )}
+                </>
+              ) : null}
+            </div>
+          </section>
+        ) : (
         <section className="flex flex-1 flex-col overflow-hidden rounded-xl border border-black/10 bg-neutral-50 dark:border-white/10 dark:bg-[#1b1b1e]">
           <button
             onClick={() => setResultExpanded((prev) => !prev)}
@@ -501,6 +597,7 @@ export default function TranslatorPopup() {
             </div>
           )}
         </section>
+        )}
       </div>
     </div>
   );

@@ -624,3 +624,296 @@ pub async fn ocr_and_translate_image(
         engine: format!("vision:{}", cfg.ocr_model),
     })
 }
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ReplyOption {
+    pub label: String,
+    pub text: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct UsageNote {
+    pub term: String,
+    pub note: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ReplyResult {
+    pub summary: String,
+    pub suggestions: Vec<ReplyOption>,
+    pub usage_notes: Vec<UsageNote>,
+    pub is_ai: bool,
+}
+
+fn build_fallback_replies(text: &str, translated_summary: String) -> ReplyResult {
+    let lower = text.to_ascii_lowercase();
+    let (suggestions, usage_notes) = if lower.contains("assign")
+        || lower.contains("ticket")
+        || lower.contains("refactor")
+    {
+        (
+            vec![
+                ReplyOption {
+                    label: "最推荐".into(),
+                    text: "Thanks! I'll pick it up once I've finished my current tickets 👍".into(),
+                },
+                ReplyOption {
+                    label: "表达一下兴趣".into(),
+                    text: "Sounds good! Happy to help clean things up. I'll start on it after my current tasks 💪".into(),
+                },
+                ReplyOption {
+                    label: "想先确认范围".into(),
+                    text: "Got it, thanks! I'll have a read through first and let you know if I have any questions on the scope 👍".into(),
+                },
+            ],
+            vec![
+                UsageNote {
+                    term: "pick it up".into(),
+                    note: "接手任务/开始做某件事的常见职场口语。".into(),
+                },
+                UsageNote {
+                    term: "clean things up".into(),
+                    note: "整理代码，是 refactor 的更口语化说法。".into(),
+                },
+                UsageNote {
+                    term: "scope".into(),
+                    note: "范围。重构类任务动手前先确认改哪些、不改哪些更稳妥。".into(),
+                },
+            ],
+        )
+    } else if lower.contains("review") || lower.contains("pr") || lower.contains("merge") {
+        (
+            vec![
+                ReplyOption {
+                    label: "最推荐".into(),
+                    text: "Sure, I'll take a look shortly and leave comments 👍".into(),
+                },
+                ReplyOption {
+                    label: "表示尽快处理".into(),
+                    text: "On it! I'll review it today and follow up soon.".into(),
+                },
+                ReplyOption {
+                    label: "稍后有空再看".into(),
+                    text: "Thanks for the ping! I'll get around to reviewing it once I wrap up my current task.".into(),
+                },
+            ],
+            vec![
+                UsageNote {
+                    term: "take a look".into(),
+                    note: "看一眼/检查一下，非常自然的协作表达。".into(),
+                },
+                UsageNote {
+                    term: "wrap up".into(),
+                    note: "收尾、完成手头正在做的事情。".into(),
+                },
+            ],
+        )
+    } else if lower.contains("meeting") || lower.contains("call") || lower.contains("sync") {
+        (
+            vec![
+                ReplyOption {
+                    label: "最推荐".into(),
+                    text: "Sounds good, that works for me 👍".into(),
+                },
+                ReplyOption {
+                    label: "确认时间".into(),
+                    text: "Sure! Could you confirm the time zone / calendar invite?".into(),
+                },
+                ReplyOption {
+                    label: "改期商量".into(),
+                    text: "I have a conflict then—would a bit later work for you?".into(),
+                },
+            ],
+            vec![
+                UsageNote {
+                    term: "works for me".into(),
+                    note: "对我来说没问题/时间合适。".into(),
+                },
+                UsageNote {
+                    term: "have a conflict".into(),
+                    note: "时间有冲突，比 I'm busy 更委婉专业。".into(),
+                },
+            ],
+        )
+    } else {
+        (
+            vec![
+                ReplyOption {
+                    label: "最推荐".into(),
+                    text: "Got it, thanks for letting me know! 👍".into(),
+                },
+                ReplyOption {
+                    label: "积极回应".into(),
+                    text: "Sounds good! I'll keep you posted on any updates.".into(),
+                },
+                ReplyOption {
+                    label: "礼貌确认".into(),
+                    text: "Thanks! Just to confirm, is there anything urgent you need from my side?".into(),
+                },
+            ],
+            vec![
+                UsageNote {
+                    term: "keep you posted".into(),
+                    note: "有新进展随时同步你。".into(),
+                },
+                UsageNote {
+                    term: "from my side".into(),
+                    note: "我这边（需要配合/处理的事项）。".into(),
+                },
+            ],
+        )
+    };
+
+    ReplyResult {
+        summary: if translated_summary.is_empty() {
+            "暂未获取译文，以下为通用职场回复模板。".into()
+        } else {
+            format!("对方的意思是：\"{translated_summary}\"")
+        },
+        suggestions,
+        usage_notes,
+        is_ai: false,
+    }
+}
+
+/// 生成英文/外语消息的中文意思理解、3 种风格回复建议与重点用法说明。
+/// 若已配置 OpenAI 兼容 API Key 则调用大模型定制生成；否则使用免费翻译 + 场景模板兜底。
+pub async fn generate_reply_suggestions(
+    text: &str,
+    cfg: &AppConfig,
+) -> Result<ReplyResult, String> {
+    let trimmed = text.trim();
+    if trimmed.is_empty() {
+        return Err("没有可用于生成回复建议的文本".to_string());
+    }
+
+    let api_key = cfg.ocr_api_key.trim();
+    let base_url = cfg.ocr_base_url.trim().trim_end_matches('/');
+    if !api_key.is_empty() && !base_url.is_empty() {
+        let client = http_client()?;
+        let endpoint = format!("{base_url}/chat/completions");
+        let model = if cfg.ocr_model.trim().is_empty() {
+            "gpt-4o-mini"
+        } else {
+            cfg.ocr_model.trim()
+        };
+        let system_prompt = "你是一个专业的跨国团队职场沟通助手。用户会给你一段同事发来的外语消息（如 Slack / 邮件）。\
+请严格只输出一个 JSON 对象，不要包含 Markdown 代码块或任何多余文字，格式如下：\
+{\"summary\":\"用简明自然的中文概括对方的意思\",\"suggestions\":[{\"label\":\"最推荐\",\"text\":\"自然得体的回复\"},{\"label\":\"表达一下兴趣\",\"text\":\"更积极热情的回复\"},{\"label\":\"想先确认细节\",\"text\":\"稳妥礼貌确认范围或时间的回复\"}],\"usageNotes\":[{\"term\":\"原文关键词或短语\",\"note\":\"简洁中文用法说明\"}]}。\
+suggestions 固定 3 条，使用与原文相同的语言回复；usageNotes 提供 2~4 条最值得学习的表达。";
+
+        let payload = json!({
+            "model": model,
+            "temperature": 0.4,
+            "messages": [
+                { "role": "system", "content": system_prompt },
+                { "role": "user", "content": trimmed }
+            ]
+        });
+
+        if let Ok(resp) = client
+            .post(&endpoint)
+            .timeout(Duration::from_secs(20))
+            .bearer_auth(api_key)
+            .json(&payload)
+            .send()
+            .await
+        {
+            if resp.status().is_success() {
+                if let Ok(body) = resp.json::<Value>().await {
+                    if let Some(raw) = body
+                        .pointer("/choices/0/message/content")
+                        .and_then(|v| v.as_str())
+                    {
+                        let cleaned = raw
+                            .trim()
+                            .trim_start_matches("```json")
+                            .trim_start_matches("```")
+                            .trim_end_matches("```")
+                            .trim();
+                        if let Ok(parsed) = serde_json::from_str::<Value>(cleaned) {
+                            let summary = parsed
+                                .get("summary")
+                                .and_then(|v| v.as_str())
+                                .unwrap_or("")
+                                .trim()
+                                .to_string();
+                            let suggestions = parsed
+                                .get("suggestions")
+                                .and_then(|v| v.as_array())
+                                .map(|arr| {
+                                    arr.iter()
+                                        .filter_map(|item| {
+                                            let label = item
+                                                .get("label")
+                                                .and_then(|v| v.as_str())
+                                                .unwrap_or("建议")
+                                                .trim()
+                                                .to_string();
+                                            let text = item
+                                                .get("text")
+                                                .and_then(|v| v.as_str())
+                                                .unwrap_or("")
+                                                .trim()
+                                                .to_string();
+                                            if text.is_empty() {
+                                                None
+                                            } else {
+                                                Some(ReplyOption { label, text })
+                                            }
+                                        })
+                                        .collect::<Vec<_>>()
+                                })
+                                .unwrap_or_default();
+                            let usage_notes = parsed
+                                .get("usageNotes")
+                                .and_then(|v| v.as_array())
+                                .map(|arr| {
+                                    arr.iter()
+                                        .filter_map(|item| {
+                                            let term = item
+                                                .get("term")
+                                                .and_then(|v| v.as_str())
+                                                .unwrap_or("")
+                                                .trim()
+                                                .to_string();
+                                            let note = item
+                                                .get("note")
+                                                .and_then(|v| v.as_str())
+                                                .unwrap_or("")
+                                                .trim()
+                                                .to_string();
+                                            if term.is_empty() || note.is_empty() {
+                                                None
+                                            } else {
+                                                Some(UsageNote { term, note })
+                                            }
+                                        })
+                                        .collect::<Vec<_>>()
+                                })
+                                .unwrap_or_default();
+                            if !suggestions.is_empty() {
+                                return Ok(ReplyResult {
+                                    summary,
+                                    suggestions,
+                                    usage_notes,
+                                    is_ai: true,
+                                });
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // 未配置 AI Key 或请求失败时，回退为免费翻译 + 场景模板
+    let summary_text = match translate_text(cfg, "auto", "zh-CN", trimmed, None).await {
+        Ok(res) => res.translated_text,
+        Err(_) => String::new(),
+    };
+    Ok(build_fallback_replies(trimmed, summary_text))
+}
