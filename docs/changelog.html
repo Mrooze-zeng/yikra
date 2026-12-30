@@ -76,7 +76,21 @@
       <section id="cl-list" class="cl-list" aria-label="版本更新记录">
         <article class="cl-card">
           <div class="cl-head">
-            <div class="cl-ver">v0.2.68 <span class="cl-tag-latest">Latest</span></div>
+            <div class="cl-ver">v0.2.69 <span class="cl-tag-latest">Latest</span></div>
+            <span class="cl-date">2026-12-30</span>
+          </div>
+          <ul class="cl-body">
+            <li>修复 <strong>MyMemory Free</strong> 翻译长文本（超过 500 字符）时把英文报错 <code>QUERY LENGTH LIMIT EXCEEDED</code> 当成译文展示的问题。</li>
+            <li><code>translate_mymemory</code> 新增按换行/句号/空格智能分段翻译（每段 ≤ 450 字符），并拦截 HTTP 200 错误文本自动回退至 Edge / Google 引擎。</li>
+          </ul>
+          <div class="cl-links">
+            <a class="cl-link" href="https://github.com/Mrooze-zeng/yikra/releases/tag/v0.2.69" target="_blank" rel="noopener">查看 Release</a>
+          </div>
+        </article>
+
+        <article class="cl-card">
+          <div class="cl-head">
+            <div class="cl-ver">v0.2.68</div>
             <span class="cl-date">2026-12-30</span>
           </div>
           <ul class="cl-body">
@@ -350,6 +364,10 @@
         const MIRROR = "https://gh-proxy.com/";
 
         const CURATED_NOTES = {
+          "v0.2.69": [
+            "修复 MyMemory Free 翻译长文本（超过 500 字符）时把英文报错 QUERY LENGTH LIMIT EXCEEDED 当成译文展示的问题。",
+            "translate_mymemory 新增按换行/句号/空格智能分段翻译（每段 ≤ 450 字符），并拦截 HTTP 200 错误文本自动回退至 Edge / Google 引擎。",
+          ],
           "v0.2.68": [
             "偏好设置新增独立的「智能回复建议接口（可选）」配置卡片（始终可见，无需切换到视觉 OCR 模式）。",
             "内置一键预设：智谱 AI（免费 glm-4-flash）、硅基流动（免费）、Ollama 本地（免 Key 直连）、Google Gemini、OpenAI。",

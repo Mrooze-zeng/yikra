@@ -336,8 +336,14 @@ async fn request_mymemory_once(
         .trim()
         .to_string();
 
-    if translated.is_empty() || translated.to_uppercase().contains("PLEASE SELECT TWO DISTINCT LANGUAGES") {
-        return Err("MyMemory 未返回有效文本".to_string());
+    let upper = translated.to_uppercase();
+    if translated.is_empty()
+        || upper.contains("PLEASE SELECT TWO DISTINCT LANGUAGES")
+        || upper.contains("QUERY LENGTH LIMIT EXCEEDED")
+        || upper.contains("MYMEMORY WARNING")
+        || upper.contains("INVALID LANGUAGE PAIR")
+    {
+        return Err(format!("MyMemory 返回异常: {translated}"));
     }
 
     let detected = body
@@ -349,7 +355,40 @@ async fn request_mymemory_once(
     Ok((translated, detected))
 }
 
-/// MyMemory 免费翻译接口（免 Key，作为 Google 兜底或可选引擎；autodetect 失败时按字符集兜底重试）
+/// 按换行/句号/空格安全切分长文本，每段不超过 max_chars 个字符。
+fn split_text_chunks(text: &str, max_chars: usize) -> Vec<String> {
+    let mut chunks = Vec::new();
+    let mut remaining = text;
+    while !remaining.is_empty() {
+        let total = remaining.chars().count();
+        if total <= max_chars {
+            chunks.push(remaining.to_string());
+            break;
+        }
+        let hard_byte = remaining
+            .char_indices()
+            .nth(max_chars)
+            .map(|(idx, _)| idx)
+            .unwrap_or(remaining.len());
+        let window = &remaining[..hard_byte];
+        let split_byte = window
+            .rfind('\n')
+            .or_else(|| window.rfind('.'))
+            .or_else(|| window.rfind('。'))
+            .or_else(|| window.rfind(' '))
+            .map(|idx| idx + 1)
+            .filter(|&idx| idx > hard_byte / 3)
+            .unwrap_or(hard_byte);
+        let piece = &remaining[..split_byte];
+        if !piece.trim().is_empty() {
+            chunks.push(piece.to_string());
+        }
+        remaining = &remaining[split_byte..];
+    }
+    chunks
+}
+
+/// MyMemory 免费翻译接口（免 Key，自动按 450 字符分段以绕过 500 字符上限；autodetect 失败时按字符集兜底重试）
 async fn translate_mymemory(
     text: &str,
     source_lang: &str,
@@ -362,28 +401,38 @@ async fn translate_mymemory(
     });
     let tl = normalize_lang_for_mymemory(target_lang);
 
-    let result = match request_mymemory_once(text, normalized_src, tl).await {
-        Ok(ok) => ok,
-        Err(first_err) if normalized_src == "autodetect" => {
-            let guessed = guess_script_lang(text, tl);
-            if guessed == tl {
-                return Err(first_err);
+    let chunks = split_text_chunks(text, 450);
+    let mut translated_parts = Vec::with_capacity(chunks.len());
+    let mut detected_lang = String::new();
+
+    for chunk in chunks {
+        let result = match request_mymemory_once(&chunk, normalized_src, tl).await {
+            Ok(ok) => ok,
+            Err(first_err) if normalized_src == "autodetect" => {
+                let guessed = guess_script_lang(&chunk, tl);
+                if guessed == tl {
+                    return Err(first_err);
+                }
+                request_mymemory_once(&chunk, guessed, tl)
+                    .await
+                    .map_err(|_| first_err)?
             }
-            request_mymemory_once(text, guessed, tl)
-                .await
-                .map_err(|_| first_err)?
+            Err(err) => return Err(err),
+        };
+        if detected_lang.is_empty() {
+            detected_lang = if result.1 == "autodetect" {
+                source_lang.to_string()
+            } else {
+                result.1
+            };
         }
-        Err(err) => return Err(err),
-    };
+        translated_parts.push(result.0);
+    }
 
     Ok(TranslationResult {
         source_text: text.to_string(),
-        translated_text: result.0,
-        detected_lang: if result.1 == "autodetect" {
-            source_lang.to_string()
-        } else {
-            result.1
-        },
+        translated_text: translated_parts.join(" "),
+        detected_lang,
         target_lang: target_lang.to_string(),
         engine: "mymemory".to_string(),
     })
