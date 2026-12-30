@@ -467,8 +467,10 @@ export default function TranslatorPopup() {
                     </div>
                   )}
                   {!replyState.result.isAi && (
-                    <p className="text-[11px] text-neutral-400 dark:text-neutral-500">
-                      提示：在「偏好设置 → 视觉/AI 接口」填写 API Key 后，可自动生成更贴合上下文的 AI 定制回复。
+                    <p className="text-[11px] text-amber-600/90 dark:text-amber-400/90">
+                      {replyState.result.fallbackReason
+                        ? `⚠ ${replyState.result.fallbackReason}（已回退为免费翻译 + 模板）`
+                        : "提示：在「偏好设置 → 智能回复建议接口」填写免费 API Key（如智谱 glm-4-flash）或启动本地 Ollama，即可生成 AI 定制回复。"}
                     </p>
                   )}
                 </>

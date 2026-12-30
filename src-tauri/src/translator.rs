@@ -695,6 +695,7 @@ pub struct ReplyResult {
     pub suggestions: Vec<ReplyOption>,
     pub usage_notes: Vec<UsageNote>,
     pub is_ai: bool,
+    pub fallback_reason: Option<String>,
 }
 
 fn build_fallback_replies(text: &str, translated_summary: String) -> ReplyResult {
@@ -825,6 +826,7 @@ fn build_fallback_replies(text: &str, translated_summary: String) -> ReplyResult
         suggestions,
         usage_notes,
         is_ai: false,
+        fallback_reason: None,
     }
 }
 
@@ -860,6 +862,8 @@ pub async fn generate_reply_suggestions(
     let is_local = base_url.starts_with("http://localhost")
         || base_url.starts_with("http://127.0.0.1");
 
+    let mut fallback_reason: Option<String> = None;
+
     if !base_url.is_empty() && (!api_key.is_empty() || is_local) {
         let client = http_client()?;
         let endpoint = format!("{base_url}/chat/completions");
@@ -885,100 +889,123 @@ suggestions 固定 3 条，使用与原文相同的语言回复；usageNotes 提
             req = req.bearer_auth(api_key);
         }
 
-        if let Ok(resp) = req.send().await
-        {
-            if resp.status().is_success() {
-                if let Ok(body) = resp.json::<Value>().await {
-                    if let Some(raw) = body
-                        .pointer("/choices/0/message/content")
-                        .and_then(|v| v.as_str())
-                    {
-                        let cleaned = raw
-                            .trim()
-                            .trim_start_matches("```json")
-                            .trim_start_matches("```")
-                            .trim_end_matches("```")
-                            .trim();
-                        if let Ok(parsed) = serde_json::from_str::<Value>(cleaned) {
-                            let summary = parsed
-                                .get("summary")
-                                .and_then(|v| v.as_str())
-                                .unwrap_or("")
+        match req.send().await {
+            Ok(resp) => {
+                let status = resp.status();
+                if status.is_success() {
+                    if let Ok(body) = resp.json::<Value>().await {
+                        if let Some(raw) = body
+                            .pointer("/choices/0/message/content")
+                            .and_then(|v| v.as_str())
+                        {
+                            let cleaned = raw
                                 .trim()
-                                .to_string();
-                            let suggestions = parsed
-                                .get("suggestions")
-                                .and_then(|v| v.as_array())
-                                .map(|arr| {
-                                    arr.iter()
-                                        .filter_map(|item| {
-                                            let label = item
-                                                .get("label")
-                                                .and_then(|v| v.as_str())
-                                                .unwrap_or("建议")
-                                                .trim()
-                                                .to_string();
-                                            let text = item
-                                                .get("text")
-                                                .and_then(|v| v.as_str())
-                                                .unwrap_or("")
-                                                .trim()
-                                                .to_string();
-                                            if text.is_empty() {
-                                                None
-                                            } else {
-                                                Some(ReplyOption { label, text })
-                                            }
-                                        })
-                                        .collect::<Vec<_>>()
-                                })
-                                .unwrap_or_default();
-                            let usage_notes = parsed
-                                .get("usageNotes")
-                                .and_then(|v| v.as_array())
-                                .map(|arr| {
-                                    arr.iter()
-                                        .filter_map(|item| {
-                                            let term = item
-                                                .get("term")
-                                                .and_then(|v| v.as_str())
-                                                .unwrap_or("")
-                                                .trim()
-                                                .to_string();
-                                            let note = item
-                                                .get("note")
-                                                .and_then(|v| v.as_str())
-                                                .unwrap_or("")
-                                                .trim()
-                                                .to_string();
-                                            if term.is_empty() || note.is_empty() {
-                                                None
-                                            } else {
-                                                Some(UsageNote { term, note })
-                                            }
-                                        })
-                                        .collect::<Vec<_>>()
-                                })
-                                .unwrap_or_default();
-                            if !suggestions.is_empty() {
-                                return Ok(ReplyResult {
-                                    summary,
-                                    suggestions,
-                                    usage_notes,
-                                    is_ai: true,
-                                });
+                                .trim_start_matches("```json")
+                                .trim_start_matches("```")
+                                .trim_end_matches("```")
+                                .trim();
+                            if let Ok(parsed) = serde_json::from_str::<Value>(cleaned) {
+                                let summary = parsed
+                                    .get("summary")
+                                    .and_then(|v| v.as_str())
+                                    .unwrap_or("")
+                                    .trim()
+                                    .to_string();
+                                let suggestions = parsed
+                                    .get("suggestions")
+                                    .and_then(|v| v.as_array())
+                                    .map(|arr| {
+                                        arr.iter()
+                                            .filter_map(|item| {
+                                                let label = item
+                                                    .get("label")
+                                                    .and_then(|v| v.as_str())
+                                                    .unwrap_or("建议")
+                                                    .trim()
+                                                    .to_string();
+                                                let text = item
+                                                    .get("text")
+                                                    .and_then(|v| v.as_str())
+                                                    .unwrap_or("")
+                                                    .trim()
+                                                    .to_string();
+                                                if text.is_empty() {
+                                                    None
+                                                } else {
+                                                    Some(ReplyOption { label, text })
+                                                }
+                                            })
+                                            .collect::<Vec<_>>()
+                                    })
+                                    .unwrap_or_default();
+                                let usage_notes = parsed
+                                    .get("usageNotes")
+                                    .and_then(|v| v.as_array())
+                                    .map(|arr| {
+                                        arr.iter()
+                                            .filter_map(|item| {
+                                                let term = item
+                                                    .get("term")
+                                                    .and_then(|v| v.as_str())
+                                                    .unwrap_or("")
+                                                    .trim()
+                                                    .to_string();
+                                                let note = item
+                                                    .get("note")
+                                                    .and_then(|v| v.as_str())
+                                                    .unwrap_or("")
+                                                    .trim()
+                                                    .to_string();
+                                                if term.is_empty() || note.is_empty() {
+                                                    None
+                                                } else {
+                                                    Some(UsageNote { term, note })
+                                                }
+                                            })
+                                            .collect::<Vec<_>>()
+                                    })
+                                    .unwrap_or_default();
+                                if !suggestions.is_empty() {
+                                    return Ok(ReplyResult {
+                                        summary,
+                                        suggestions,
+                                        usage_notes,
+                                        is_ai: true,
+                                        fallback_reason: None,
+                                    });
+                                }
+                                fallback_reason = Some("AI 返回的 JSON 缺少 suggestions 字段".into());
+                            } else {
+                                fallback_reason = Some("AI 返回内容无法解析为 JSON".into());
                             }
+                        } else {
+                            fallback_reason = Some("AI 响应缺少 message.content".into());
                         }
+                    } else {
+                        fallback_reason = Some("解析 AI 响应 JSON 失败".into());
                     }
+                } else {
+                    fallback_reason = Some(format!(
+                        "AI 接口 ({model}) 返回 HTTP {status}，请检查模型名或 API Key"
+                    ));
                 }
+            }
+            Err(e) => {
+                fallback_reason = Some(if is_local {
+                    format!("无法连接本地 Ollama ({base_url})，请确认已启动并拉取 {model}")
+                } else {
+                    format!("AI 接口请求失败：{e}")
+                });
             }
         }
     }
 
     // 未配置 AI Key 或请求失败时，回退为免费翻译 + 场景模板
-    let summary_text = match translate_text(cfg, "auto", "zh-CN", trimmed, None).await {
+    let summary_text = match translate_text(cfg, trimmed, "auto", "zh-CN", None).await {
         Ok(res) => res.translated_text,
         Err(_) => String::new(),
     };
-    Ok(build_fallback_replies(trimmed, summary_text))
+    let mut fallback = build_fallback_replies(trimmed, summary_text);
+    fallback.fallback_reason = fallback_reason;
+    Ok(fallback)
 }

@@ -79,6 +79,7 @@ export interface ReplyResult {
   suggestions: ReplyOption[];
   usageNotes: UsageNote[];
   isAi: boolean;
+  fallbackReason?: string | null;
 }
 
 export interface ReplyPayload {

@@ -76,7 +76,21 @@
       <section id="cl-list" class="cl-list" aria-label="版本更新记录">
         <article class="cl-card">
           <div class="cl-head">
-            <div class="cl-ver">v0.2.70 <span class="cl-tag-latest">Latest</span></div>
+            <div class="cl-ver">v0.2.71 <span class="cl-tag-latest">Latest</span></div>
+            <span class="cl-date">2026-12-30</span>
+          </div>
+          <ul class="cl-body">
+            <li>修复「回复建议」回退翻译时把 <code>"auto"</code> 当成原文翻译的严重参数顺序 Bug（之前显示 <code>对方的意思是："auto"</code>）。</li>
+            <li>新增 <code>fallbackReason</code> 错误透传：当 AI 接口不可用（如本地 Ollama 未启动、HTTP 401/404、返回非 JSON）时，弹窗会<strong>明确提示具体失败原因</strong>，不再静默回退为模板。</li>
+          </ul>
+          <div class="cl-links">
+            <a class="cl-link" href="https://github.com/Mrooze-zeng/yikra/releases/tag/v0.2.71" target="_blank" rel="noopener">查看 Release</a>
+          </div>
+        </article>
+
+        <article class="cl-card">
+          <div class="cl-head">
+            <div class="cl-ver">v0.2.70</div>
             <span class="cl-date">2026-12-30</span>
           </div>
           <ul class="cl-body">
@@ -378,6 +392,10 @@
         const MIRROR = "https://gh-proxy.com/";
 
         const CURATED_NOTES = {
+          "v0.2.71": [
+            "修复「回复建议」回退翻译时把 \"auto\" 当成原文翻译的参数顺序 Bug。",
+            "新增 fallbackReason 错误透传：当 AI 接口不可用（如本地 Ollama 未启动、HTTP 状态异常、返回非 JSON）时，弹窗明确提示具体失败原因，不再静默回退为模板。",
+          ],
           "v0.2.70": [
             "修复翻译弹窗中译文或回复建议过长时无法滚动、底部操作栏被遮挡的 Flexbox 高度问题。",
             "译文区与回复建议区独立平滑滚动，底部复制/朗读/切换引擎工具栏始终固定可见。",
