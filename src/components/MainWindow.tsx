@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { getVersion } from "@tauri-apps/api/app";
@@ -105,6 +105,59 @@ export default function MainWindow() {
   const [config, setConfig] = useState<AppConfig>(DEFAULT_CONFIG);
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
   const [configError, setConfigError] = useState<string | null>(null);
+
+  // Logo 连击彩蛋
+  const logoClickTimesRef = useRef<number[]>([]);
+  const easterRoundRef = useRef(0);
+  const [logoPopKey, setLogoPopKey] = useState(0);
+  const [easterToast, setEasterToast] = useState<string | null>(null);
+  const [easterParticles, setEasterParticles] = useState<
+    Array<{ id: number; text: string; x: number; y: number; dx: number; dy: number }>
+  >([]);
+
+  const handleLogoClick = (e: React.MouseEvent<HTMLButtonElement>) => {
+    const now = Date.now();
+    setLogoPopKey((k) => k + 1);
+    const recent = logoClickTimesRef.current.filter((t) => now - t < 2200);
+    recent.push(now);
+    logoClickTimesRef.current = recent;
+
+    if (recent.length >= 5) {
+      logoClickTimesRef.current = [];
+      const rect = e.currentTarget.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      const greetings = ["你好!", "Hello!", "こんにちは!", "Bonjour!", "Hola!", "안녕하세요!", "✨", "🎉"];
+      const burst = greetings.map((text, idx) => {
+        const angle = (-Math.PI / 2) + ((idx - (greetings.length - 1) / 2) * 0.48);
+        const dist = 54 + (idx % 3) * 26;
+        return {
+          id: now + idx,
+          text,
+          x: cx,
+          y: cy,
+          dx: Math.round(Math.cos(angle) * dist + 32),
+          dy: Math.round(Math.sin(angle) * dist),
+        };
+      });
+      setEasterParticles(burst);
+      window.setTimeout(() => {
+        setEasterParticles((prev) => prev.filter((p) => !burst.some((b) => b.id === p.id)));
+      }, 1450);
+
+      const messages = [
+        "🎉 你发现了轻译彩蛋！愿你每次翻译都信达雅 ✨",
+        "🌍 Hello · 你好 · こんにちは · Bonjour · Hola!",
+        "🚀 隐藏成就解锁：连击大师（已连点 5 次 Logo）",
+      ];
+      const msg = messages[easterRoundRef.current % messages.length];
+      easterRoundRef.current += 1;
+      setEasterToast(msg);
+      window.setTimeout(() => {
+        setEasterToast((cur) => (cur === msg ? null : cur));
+      }, 3200);
+    }
+  };
 
   // 翻译状态
   const [sourceLang, setSourceLang] = useState("auto");
@@ -439,7 +492,20 @@ export default function MainWindow() {
         }`}
       >
         <div className="mb-5 flex items-center pl-1.5">
-          <BrandLogo className="h-9 w-9 shrink-0 rounded-xl shadow-sm" />
+          <button
+            type="button"
+            onClick={handleLogoClick}
+            title="轻译 · Light Translator"
+            aria-label="轻译 Logo"
+            className="shrink-0 cursor-pointer rounded-xl outline-none transition-transform active:scale-95 focus-visible:ring-2 focus-visible:ring-indigo-500/60"
+          >
+            <span
+              key={logoPopKey}
+              className={`block rounded-xl ${logoPopKey > 0 ? "lt-logo-pop" : ""}`}
+            >
+              <BrandLogo className="h-9 w-9 rounded-xl shadow-sm" />
+            </span>
+          </button>
           <div
             className={`min-w-0 overflow-hidden whitespace-nowrap transition-[opacity,max-width,margin] duration-200 ease-out ${
               sidebarCollapsed
@@ -954,6 +1020,31 @@ export default function MainWindow() {
           }`}
         >
           {recordingToast.text}
+        </div>
+      )}
+
+      {easterParticles.length > 0 && (
+        <div className="pointer-events-none fixed inset-0 z-50 overflow-hidden">
+          {easterParticles.map((p) => (
+            <span
+              key={p.id}
+              style={{
+                left: p.x,
+                top: p.y,
+                ["--dx" as string]: `${p.dx}px`,
+                ["--dy" as string]: `${p.dy}px`,
+              }}
+              className="lt-easter-particle fixed whitespace-nowrap rounded-full border border-indigo-200/70 bg-white/90 px-2 py-0.5 text-[11px] font-medium text-indigo-600 shadow-sm backdrop-blur-sm dark:border-indigo-400/30 dark:bg-[#1f1f26]/90 dark:text-indigo-300"
+            >
+              {p.text}
+            </span>
+          ))}
+        </div>
+      )}
+
+      {easterToast && (
+        <div className="pointer-events-none fixed bottom-5 left-1/2 z-50 -translate-x-1/2 whitespace-nowrap rounded-full border border-indigo-200/80 bg-white/95 px-4 py-2 text-xs font-medium text-indigo-700 shadow-lg backdrop-blur-md dark:border-indigo-500/40 dark:bg-[#18181f]/95 dark:text-indigo-200">
+          {easterToast}
         </div>
       )}
     </div>

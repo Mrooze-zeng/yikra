@@ -35,3 +35,41 @@ html.dark {
 ::-webkit-scrollbar-thumb:hover {
   background: rgba(100, 116, 139, 0.45);
 }
+
+@keyframes lt-logo-pop {
+  0% { transform: scale(1) rotate(0deg); }
+  25% { transform: scale(1.16) rotate(-8deg); }
+  55% { transform: scale(0.94) rotate(6deg); }
+  80% { transform: scale(1.06) rotate(-3deg); }
+  100% { transform: scale(1) rotate(0deg); }
+}
+
+@keyframes lt-easter-float {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.6);
+  }
+  15% {
+    opacity: 1;
+    transform: translate(calc(-50% + var(--dx) * 0.35), calc(-50% + var(--dy) * 0.35)) scale(1.08);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy) - 24px)) scale(0.85);
+  }
+}
+
+.lt-logo-pop {
+  animation: lt-logo-pop 0.48s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.lt-easter-particle {
+  animation: lt-easter-float 1.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lt-logo-pop,
+  .lt-easter-particle {
+    animation: none;
+  }
+}
