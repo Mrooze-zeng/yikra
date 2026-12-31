@@ -12,6 +12,8 @@ pub struct AppConfig {
     pub clipboard_shortcut: String,
     #[serde(default = "default_recording_shortcut")]
     pub recording_shortcut: String,
+    #[serde(default = "default_open_window_shortcut")]
+    pub open_window_shortcut: String,
     pub source_lang: String,
     pub target_lang: String,
     pub text_engine: String, // "google" | "mymemory" | "openai"
@@ -65,6 +67,10 @@ fn default_recording_shortcut() -> String {
     "Alt+R".to_string()
 }
 
+fn default_open_window_shortcut() -> String {
+    "Alt+M".to_string()
+}
+
 fn default_ocr_engine() -> String {
     "offline".to_string()
 }
@@ -92,6 +98,7 @@ impl Default for AppConfig {
             screenshot_shortcut: "Alt+S".to_string(),
             clipboard_shortcut: default_clipboard_shortcut(),
             recording_shortcut: default_recording_shortcut(),
+            open_window_shortcut: default_open_window_shortcut(),
             source_lang: "auto".to_string(),
             target_lang: "zh-CN".to_string(),
             text_engine: "google".to_string(),

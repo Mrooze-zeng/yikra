@@ -710,6 +710,28 @@ fn register_shortcuts(app: &AppHandle, cfg: &AppConfig) -> Result<(), String> {
         }
     }
 
+    if !cfg.open_window_shortcut.trim().is_empty() {
+        match cfg.open_window_shortcut.parse::<Shortcut>() {
+            Ok(sc) => {
+                let app_clone = app.clone();
+                if let Err(e) = gs.on_shortcut(sc, move |_app, _shortcut, event| {
+                    if event.state == ShortcutState::Pressed {
+                        show_main_window(&app_clone);
+                    }
+                }) {
+                    errors.push(format!(
+                        "打开主界面快捷键 ({}) 冲突或注册失败: {e}",
+                        cfg.open_window_shortcut
+                    ));
+                }
+            }
+            Err(e) => errors.push(format!(
+                "打开主界面快捷键格式无效 ({}): {e}",
+                cfg.open_window_shortcut
+            )),
+        }
+    }
+
     if errors.is_empty() {
         Ok(())
     } else {

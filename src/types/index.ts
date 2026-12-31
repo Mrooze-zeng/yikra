@@ -6,6 +6,7 @@ export interface AppConfig {
   screenshotShortcut: string;
   clipboardShortcut: string;
   recordingShortcut: string;
+  openWindowShortcut: string;
   sourceLang: string;
   targetLang: string;
   textEngine: "google" | "edge" | "mymemory" | "openai";

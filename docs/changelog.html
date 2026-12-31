@@ -76,7 +76,22 @@
       <section id="cl-list" class="cl-list" aria-label="版本更新记录">
         <article class="cl-card">
           <div class="cl-head">
-            <div class="cl-ver">v0.2.78 <span class="cl-tag-latest">Latest</span></div>
+            <div class="cl-ver">v0.2.79 <span class="cl-tag-latest">Latest</span></div>
+            <span class="cl-date">2026-12-31</span>
+          </div>
+          <ul class="cl-body">
+            <li>新增全局<strong>打开主界面快捷键</strong>（默认 <code>Alt+M</code>），可在「偏好设置」中自定义或一键恢复默认。</li>
+            <li>侧边栏分隔条中间的 pill 抓手改为可点击 <code>&lt;button&gt;</code>，单击即可在图标栏与展开栏间切换（仍保留分隔条拖拽微调宽度）。</li>
+            <li>安全加固：录屏通知脚本改为环境变量 / <code>on run argv</code> 传参消除拼接注入风险；严格校验自定义 AI 接口 Base URL（非本地地址强制 <code>https://</code>，精确匹配回环地址）；Unix/macOS 配置文件写入后收紧权限为 <code>0600</code>。</li>
+          </ul>
+          <div class="cl-links">
+            <a class="cl-link" href="https://github.com/Mrooze-zeng/yikra/releases/tag/v0.2.79" target="_blank" rel="noopener">查看 Release</a>
+          </div>
+        </article>
+
+        <article class="cl-card">
+          <div class="cl-head">
+            <div class="cl-ver">v0.2.78</div>
             <span class="cl-date">2026-12-31</span>
           </div>
           <ul class="cl-body">
@@ -488,6 +503,11 @@
         const MIRROR = "https://gh-proxy.com/";
 
         const CURATED_NOTES = {
+          "v0.2.79": [
+            "新增全局「打开主界面快捷键」（默认 Alt+M），可在偏好设置中自定义或恢复默认。",
+            "侧边栏中间的 pill 抓手改为可点击按钮，单击即可展开/收起，仍保留分隔条拖拽微调宽度。",
+            "安全加固：录屏通知改用参数化传递消除注入风险；严格校验自定义 API Base URL（非本地强制 HTTPS、精确匹配回环地址）；Unix/macOS 配置文件权限收紧为 0600。",
+          ],
           "v0.2.78": [
             "侧边栏拖动至 < 176px 时自动吸附收缩到最小图标栏（68px），不再停留于拉宽的空白图标条状态。",
             "CI 升级 actions/upload-artifact@v7 与 actions/download-artifact@v8（原生 Node.js 24）。",

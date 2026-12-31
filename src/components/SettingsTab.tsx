@@ -308,7 +308,9 @@ export default function SettingsTab({
               (config.clipboardShortcut || DEFAULT_CONFIG.clipboardShortcut) !==
                 DEFAULT_CONFIG.clipboardShortcut ||
               (config.recordingShortcut || DEFAULT_CONFIG.recordingShortcut) !==
-                DEFAULT_CONFIG.recordingShortcut) && (
+                DEFAULT_CONFIG.recordingShortcut ||
+              (config.openWindowShortcut || DEFAULT_CONFIG.openWindowShortcut) !==
+                DEFAULT_CONFIG.openWindowShortcut) && (
               <button
                 type="button"
                 onClick={() =>
@@ -318,6 +320,7 @@ export default function SettingsTab({
                     screenshotShortcut: DEFAULT_CONFIG.screenshotShortcut,
                     clipboardShortcut: DEFAULT_CONFIG.clipboardShortcut,
                     recordingShortcut: DEFAULT_CONFIG.recordingShortcut,
+                    openWindowShortcut: DEFAULT_CONFIG.openWindowShortcut,
                   })
                 }
                 className="flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-600 transition hover:border-indigo-300 hover:text-indigo-600 dark:border-white/10 dark:bg-[#111113] dark:text-neutral-300 dark:hover:border-indigo-400/50 dark:hover:text-indigo-300"
@@ -363,6 +366,15 @@ export default function SettingsTab({
               macOS={macOS}
               onChange={(next) =>
                 persistConfig({ ...config, recordingShortcut: next })
+              }
+            />
+            <ShortcutRecorder
+              label={t("shortcut_open_window")}
+              value={config.openWindowShortcut ?? DEFAULT_CONFIG.openWindowShortcut}
+              defaultValue={DEFAULT_CONFIG.openWindowShortcut}
+              macOS={macOS}
+              onChange={(next) =>
+                persistConfig({ ...config, openWindowShortcut: next })
               }
             />
           </div>
