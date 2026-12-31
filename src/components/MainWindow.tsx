@@ -128,22 +128,26 @@ export default function MainWindow() {
       const cx = rect.left + rect.width / 2;
       const cy = rect.top + rect.height / 2;
       const greetings = ["你好!", "Hello!", "こんにちは!", "Bonjour!", "Hola!", "안녕하세요!", "✨", "🎉"];
+      // Logo 位于左上角，向右下象限扇形散开并限制边界，避免被顶部/左侧窗口边缘裁剪
       const burst = greetings.map((text, idx) => {
-        const angle = (-Math.PI / 2) + ((idx - (greetings.length - 1) / 2) * 0.48);
-        const dist = 54 + (idx % 3) * 26;
+        const ratio = greetings.length > 1 ? idx / (greetings.length - 1) : 0.5;
+        const angle = 0.08 + ratio * 1.28; // 约 5° ~ 78°，朝向右下可见区域
+        const dist = 96 + (idx % 3) * 46;
+        const dx = Math.max(48, Math.round(Math.cos(angle) * dist + 16));
+        const dy = Math.max(12, Math.round(Math.sin(angle) * dist + 12));
         return {
           id: now + idx,
           text,
           x: cx,
           y: cy,
-          dx: Math.round(Math.cos(angle) * dist + 32),
-          dy: Math.round(Math.sin(angle) * dist),
+          dx,
+          dy,
         };
       });
       setEasterParticles(burst);
       window.setTimeout(() => {
         setEasterParticles((prev) => prev.filter((p) => !burst.some((b) => b.id === p.id)));
-      }, 1450);
+      }, 1700);
 
       const messages = [
         "🎉 你发现了轻译彩蛋！愿你每次翻译都信达雅 ✨",

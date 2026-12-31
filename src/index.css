@@ -49,13 +49,17 @@ html.dark {
     opacity: 0;
     transform: translate(-50%, -50%) scale(0.6);
   }
-  15% {
+  18% {
     opacity: 1;
-    transform: translate(calc(-50% + var(--dx) * 0.35), calc(-50% + var(--dy) * 0.35)) scale(1.08);
+    transform: translate(calc(-50% + var(--dx) * 0.45), calc(-50% + var(--dy) * 0.45)) scale(1.06);
+  }
+  80% {
+    opacity: 1;
+    transform: translate(calc(-50% + var(--dx) * 0.95), calc(-50% + var(--dy) * 0.95)) scale(1);
   }
   100% {
     opacity: 0;
-    transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy) - 24px)) scale(0.85);
+    transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy) + 10px)) scale(0.92);
   }
 }
 
@@ -64,7 +68,7 @@ html.dark {
 }
 
 .lt-easter-particle {
-  animation: lt-easter-float 1.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: lt-easter-float 1.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 @media (prefers-reduced-motion: reduce) {
