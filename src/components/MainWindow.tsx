@@ -60,7 +60,8 @@ export default function MainWindow() {
     }
   });
   const [resizingSidebar, setResizingSidebar] = useState(false);
-  const sidebarCollapsed = sidebarWidth <= 110;
+  const sidebarCollapsed = sidebarWidth < 176;
+  const showShortcutBadges = sidebarWidth >= 196;
 
   const handleStartSidebarResize = (e: React.MouseEvent<HTMLDivElement>) => {
     e.preventDefault();
@@ -429,7 +430,7 @@ export default function MainWindow() {
       {/* 左侧导航栏（拖动中间分隔条左右调整宽度，≤110px 自动切换为图标栏） */}
       <aside
         style={{ width: sidebarWidth }}
-        className={`flex shrink-0 flex-col bg-white py-4 dark:bg-[#18181b] ${
+        className={`flex shrink-0 flex-col overflow-hidden border-r border-slate-200/60 bg-white py-4 dark:border-white/[0.06] dark:bg-[#18181b] ${
           resizingSidebar ? "" : "transition-[width] duration-150"
         } ${sidebarCollapsed ? "px-2" : "px-3"}`}
       >
@@ -499,12 +500,12 @@ export default function MainWindow() {
               sidebarCollapsed ? "h-9 justify-center" : "justify-between px-3 py-2"
             }`}
           >
-            <span className="flex items-center gap-1.5">
+            <span className="flex min-w-0 items-center gap-1.5 whitespace-nowrap">
               <Camera className="h-4 w-4 shrink-0" />
-              {!sidebarCollapsed && t("btn_screenshot")}
+              {!sidebarCollapsed && <span className="truncate">{t("btn_screenshot")}</span>}
             </span>
-            {!sidebarCollapsed && (
-              <kbd className="rounded bg-white/20 px-1.5 py-0.5 text-[10px]">
+            {showShortcutBadges && (
+              <kbd className="shrink-0 rounded bg-white/20 px-1.5 py-0.5 text-[10px]">
                 {formatShortcut(config.screenshotShortcut)}
               </kbd>
             )}
@@ -526,22 +527,24 @@ export default function MainWindow() {
                 : "border-slate-200 bg-white text-slate-700 hover:bg-slate-100 dark:border-white/10 dark:bg-[#18181b] dark:text-neutral-200 dark:hover:bg-white/10"
             }`}
           >
-            <span className="flex items-center gap-1.5">
+            <span className="flex min-w-0 items-center gap-1.5 whitespace-nowrap">
               {recording ? (
                 <Square className="h-3.5 w-3.5 shrink-0 fill-current" />
               ) : (
                 <Film className="h-4 w-4 shrink-0" />
               )}
-              {!sidebarCollapsed && (recording ? "停止录屏" : "屏幕录制")}
+              {!sidebarCollapsed && (
+                <span className="truncate">{recording ? "停止录屏" : "屏幕录制"}</span>
+              )}
             </span>
-            {!sidebarCollapsed &&
+            {showShortcutBadges &&
               (recording ? (
-                <span className="flex items-center gap-1 rounded bg-black/20 px-1.5 py-0.5 font-mono text-[10px]">
+                <span className="flex shrink-0 items-center gap-1 rounded bg-black/20 px-1.5 py-0.5 font-mono text-[10px]">
                   <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-white" />
                   {formatRecDuration(recordingSecs)}
                 </span>
               ) : (
-                <kbd className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] text-slate-500 dark:bg-white/10 dark:text-neutral-400">
+                <kbd className="shrink-0 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] text-slate-500 dark:bg-white/10 dark:text-neutral-400">
                   {formatShortcut(config.recordingShortcut || "Alt+R")}
                 </kbd>
               ))}
@@ -555,12 +558,12 @@ export default function MainWindow() {
               sidebarCollapsed ? "h-9 justify-center" : "justify-between px-3 py-2"
             }`}
           >
-            <span className="flex items-center gap-1.5">
+            <span className="flex min-w-0 items-center gap-1.5 whitespace-nowrap">
               <MousePointerClick className="h-4 w-4 shrink-0" />
-              {!sidebarCollapsed && t("btn_selection")}
+              {!sidebarCollapsed && <span className="truncate">{t("btn_selection")}</span>}
             </span>
-            {!sidebarCollapsed && (
-              <kbd className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] text-slate-500 dark:bg-white/10 dark:text-neutral-400">
+            {showShortcutBadges && (
+              <kbd className="shrink-0 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] text-slate-500 dark:bg-white/10 dark:text-neutral-400">
                 {formatShortcut(config.selectionShortcut)}
               </kbd>
             )}
@@ -584,17 +587,23 @@ export default function MainWindow() {
         </div>
       </aside>
 
-      {/* 可拖拽分隔条：左右拖动调整侧边栏宽度，双击在图标栏/展开栏之间快速切换 */}
+      {/* 可拖拽分隔条：仅在中间显示极简竖向 pill 抓手，双击在图标栏/展开栏间切换 */}
       <div
         role="separator"
         aria-orientation="vertical"
         title="左右拖动调整侧边栏宽度（双击快速切换）"
         onMouseDown={handleStartSidebarResize}
         onDoubleClick={handleDoubleClickDivider}
-        className={`relative z-10 w-1 shrink-0 cursor-col-resize bg-slate-200/80 transition-colors hover:bg-indigo-500/50 dark:bg-white/10 dark:hover:bg-indigo-400/60 ${
-          resizingSidebar ? "bg-indigo-500/70 dark:bg-indigo-400/80" : ""
-        }`}
-      />
+        className="group relative z-10 -mx-1 flex w-2.5 shrink-0 cursor-col-resize items-center justify-center bg-transparent"
+      >
+        <div
+          className={`h-10 w-1 rounded-full transition-all ${
+            resizingSidebar
+              ? "h-14 bg-indigo-500 dark:bg-indigo-400"
+              : "bg-slate-300/80 group-hover:h-14 group-hover:bg-indigo-500/80 dark:bg-white/20 dark:group-hover:bg-indigo-400/80"
+          }`}
+        />
+      </div>
 
       {/* 右侧主内容区 */}
       <main className="flex flex-1 flex-col overflow-hidden">

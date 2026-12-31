@@ -76,7 +76,21 @@
       <section id="cl-list" class="cl-list" aria-label="版本更新记录">
         <article class="cl-card">
           <div class="cl-head">
-            <div class="cl-ver">v0.2.76 <span class="cl-tag-latest">Latest</span></div>
+            <div class="cl-ver">v0.2.77 <span class="cl-tag-latest">Latest</span></div>
+            <span class="cl-date">2026-12-31</span>
+          </div>
+          <ul class="cl-body">
+            <li>优化侧边栏缩放视觉与布局：提高图标栏切换阈值（<code>&lt; 176px</code>）并为按钮加上 <code>whitespace-nowrap</code> 与 <code>truncate</code>，彻底消除中间宽度下的文字竖向换行。</li>
+            <li>分隔条改为透明热区 + <strong>中间极简竖向 pill 抓手</strong>，悬停/拖动时优雅高亮拉长。</li>
+          </ul>
+          <div class="cl-links">
+            <a class="cl-link" href="https://github.com/Mrooze-zeng/yikra/releases/tag/v0.2.77" target="_blank" rel="noopener">查看 Release</a>
+          </div>
+        </article>
+
+        <article class="cl-card">
+          <div class="cl-head">
+            <div class="cl-ver">v0.2.76</div>
             <span class="cl-date">2026-12-31</span>
           </div>
           <ul class="cl-body">
@@ -460,6 +474,10 @@
         const MIRROR = "https://gh-proxy.com/";
 
         const CURATED_NOTES = {
+          "v0.2.77": [
+            "优化侧边栏缩放视觉与布局：提高图标栏切换阈值（< 176px）并加上 whitespace-nowrap/truncate，彻底消除文字竖向换行。",
+            "分隔条改为透明热区 + 中间极简竖向 pill 抓手，悬停/拖动时高亮拉长。",
+          ],
           "v0.2.76": [
             "侧边栏改为拖动中间分隔条自由调整宽度（68px ~ 240px），移除顶部展开/收起按钮；拖到 ≤110px 自动切换为极简图标栏，双击分隔条快速切换。",
             "自动记住上次拖动宽度。",
