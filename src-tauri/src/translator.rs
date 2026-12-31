@@ -438,6 +438,45 @@ async fn translate_mymemory(
     })
 }
 
+fn extract_url_host(url: &str) -> Option<&str> {
+    let rest = url
+        .strip_prefix("https://")
+        .or_else(|| url.strip_prefix("http://"))?;
+    let authority = rest.split(['/', '?', '#']).next()?;
+    let host_port = authority.rsplit('@').next()?;
+    if let Some(ipv6) = host_port.strip_prefix('[') {
+        ipv6.split(']').next()
+    } else {
+        host_port.split(':').next()
+    }
+}
+
+fn is_loopback_host(host: &str) -> bool {
+    matches!(host.to_ascii_lowercase().as_str(), "localhost" | "127.0.0.1" | "::1")
+}
+
+/// 校验用户配置的 OpenAI 兼容接口 Base URL：
+/// - 禁止空白与控制字符
+/// - 非本地地址必须使用 `https://`，防止 API Key 明文传输
+/// - 本地回环地址（精确匹配 `localhost` / `127.0.0.1` / `[::1]`）允许 `http://`
+fn validate_api_base_url(raw: &str) -> Result<(String, bool), String> {
+    let trimmed = raw.trim().trim_end_matches('/');
+    if trimmed.is_empty() {
+        return Err("接口 Base URL 不能为空".to_string());
+    }
+    if trimmed.chars().any(|c| c.is_control() || c.is_whitespace()) {
+        return Err("接口 Base URL 不能包含空白或控制字符".to_string());
+    }
+    let host = extract_url_host(trimmed)
+        .filter(|h| !h.is_empty())
+        .ok_or_else(|| "接口 Base URL 必须以 https:// 或本地 http:// 开头".to_string())?;
+    let is_local = is_loopback_host(host);
+    if trimmed.starts_with("http://") && !is_local {
+        return Err("非本地接口必须使用 https://，以防止 API Key 明文传输".to_string());
+    }
+    Ok((trimmed.to_string(), is_local))
+}
+
 /// OpenAI 兼容文本翻译接口
 async fn translate_openai_text(
     cfg: &AppConfig,
@@ -445,12 +484,12 @@ async fn translate_openai_text(
     source_lang: &str,
     target_lang: &str,
 ) -> Result<TranslationResult, String> {
-    if cfg.ocr_api_key.trim().is_empty() {
+    let (base, is_local) = validate_api_base_url(&cfg.ocr_base_url)?;
+    if cfg.ocr_api_key.trim().is_empty() && !is_local {
         return Err("未配置 API Key，请先在设置中填写 OpenAI 兼容 API Key".to_string());
     }
 
     let client = http_client()?;
-    let base = cfg.ocr_base_url.trim_end_matches('/');
     let url = format!("{}/chat/completions", base);
 
     let system_prompt = format!(
@@ -561,7 +600,8 @@ pub async fn ocr_and_translate_image(
     image_base64: &str,
     target_lang: &str,
 ) -> Result<TranslationResult, String> {
-    if cfg.ocr_api_key.trim().is_empty() {
+    let (base, is_local) = validate_api_base_url(&cfg.ocr_base_url)?;
+    if cfg.ocr_api_key.trim().is_empty() && !is_local {
         return Err(
             "截图 OCR 需要配置视觉大模型 API Key，请前往主界面“设置”中填写 Base URL、API Key 和 Model（如 gpt-4o-mini / qwen-vl-plus）。"
                 .to_string(),
@@ -569,7 +609,6 @@ pub async fn ocr_and_translate_image(
     }
 
     let client = http_client()?;
-    let base = cfg.ocr_base_url.trim_end_matches('/');
     let url = format!("{}/chat/completions", base);
 
     let prompt = format!(
@@ -859,14 +898,23 @@ pub async fn generate_reply_suggestions(
     } else {
         "gpt-4o-mini"
     };
-    let is_local = base_url.starts_with("http://localhost")
-        || base_url.starts_with("http://127.0.0.1");
-
     let mut fallback_reason: Option<String> = None;
+    let validated = if base_url.is_empty() {
+        None
+    } else {
+        match validate_api_base_url(base_url) {
+            Ok(v) => Some(v),
+            Err(e) => {
+                fallback_reason = Some(e);
+                None
+            }
+        }
+    };
+    let is_local = validated.as_ref().map(|(_, local)| *local).unwrap_or(false);
 
-    if !base_url.is_empty() && (!api_key.is_empty() || is_local) {
+    if let Some((ref valid_base, _)) = validated.as_ref().filter(|(_, local)| !api_key.is_empty() || *local) {
         let client = http_client()?;
-        let endpoint = format!("{base_url}/chat/completions");
+        let endpoint = format!("{valid_base}/chat/completions");
         let detected_reply_lang = guess_script_lang(trimmed, "en");
         let lang_hint = match detected_reply_lang {
             "zh-CN" | "zh-TW" => "中文（与原文一致）",

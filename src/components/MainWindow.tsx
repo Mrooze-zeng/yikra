@@ -93,7 +93,7 @@ export default function MainWindow() {
     window.addEventListener("mouseup", onUp);
   };
 
-  const handleDoubleClickDivider = () => {
+  const handleToggleSidebar = () => {
     const next = sidebarCollapsed ? 208 : 68;
     setSidebarWidth(next);
     try {
@@ -589,22 +589,31 @@ export default function MainWindow() {
         </div>
       </aside>
 
-      {/* 可拖拽分隔条：仅在中间显示极简竖向 pill 抓手，双击在图标栏/展开栏间切换 */}
+      {/* 侧边栏分隔条：中间 pill 为可点击按钮（单击展开/收起），拖拽分隔条仍可微调宽度 */}
       <div
         role="separator"
         aria-orientation="vertical"
-        title="左右拖动调整侧边栏宽度（双击快速切换）"
+        title="左右拖动调整侧边栏宽度"
         onMouseDown={handleStartSidebarResize}
-        onDoubleClick={handleDoubleClickDivider}
         className="group relative z-10 -mx-1 flex w-2.5 shrink-0 cursor-col-resize items-center justify-center bg-transparent"
       >
-        <div
-          className={`h-10 w-1 rounded-full transition-all ${
-            resizingSidebar
-              ? "h-14 bg-indigo-500 dark:bg-indigo-400"
-              : "bg-slate-300/80 group-hover:h-14 group-hover:bg-indigo-500/80 dark:bg-white/20 dark:group-hover:bg-indigo-400/80"
-          }`}
-        />
+        <button
+          type="button"
+          onMouseDown={(e) => e.stopPropagation()}
+          onClick={handleToggleSidebar}
+          aria-expanded={!sidebarCollapsed}
+          aria-label={sidebarCollapsed ? "展开侧边栏" : "收起侧边栏"}
+          title={sidebarCollapsed ? "点击展开侧边栏" : "点击收起侧边栏"}
+          className={`flex h-12 w-2.5 cursor-pointer items-center justify-center rounded-full bg-transparent outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/60`}
+        >
+          <span
+            className={`w-1 rounded-full transition-all ${
+              resizingSidebar
+                ? "h-14 bg-indigo-500 dark:bg-indigo-400"
+                : "h-10 bg-slate-300/80 group-hover:h-14 group-hover:bg-indigo-500/80 hover:h-14 hover:bg-indigo-500 dark:bg-white/20 dark:group-hover:bg-indigo-400/80 dark:hover:bg-indigo-400"
+            }`}
+          />
+        </button>
       </div>
 
       {/* 右侧主内容区 */}
