@@ -25,6 +25,8 @@
 
 <p align="center">
   <a href="https://mrooze-zeng.github.io/yikra/">产品官网</a> ·
+  <a href="docs/wiki.md">使用 Wiki</a> ·
+  <a href="https://mrooze-zeng.github.io/yikra/changelog.html">更新日志</a> ·
   <a href="https://mrooze-zeng.github.io/yikra/poster.html">矢量推广海报</a> ·
   <a href="https://github.com/Mrooze-zeng/yikra/releases/latest">下载最新版本</a> ·
   <a href="https://github.com/Mrooze-zeng/yikra/issues">反馈问题</a>
