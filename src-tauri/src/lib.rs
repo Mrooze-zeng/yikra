@@ -74,6 +74,20 @@ fn show_main_window(app: &AppHandle) {
     }
 }
 
+fn toggle_main_window(app: &AppHandle) {
+    if let Some(win) = app.get_webview_window("main") {
+        let is_visible = win.is_visible().unwrap_or(false);
+        let is_minimized = win.is_minimized().unwrap_or(false);
+        if is_visible && !is_minimized {
+            let _ = win.hide();
+        } else {
+            let _ = win.show();
+            let _ = win.unminimize();
+            let _ = win.set_focus();
+        }
+    }
+}
+
 fn monitor_bounds_at_cursor(
     app: &AppHandle,
     win: &tauri::WebviewWindow,
@@ -716,7 +730,7 @@ fn register_shortcuts(app: &AppHandle, cfg: &AppConfig) -> Result<(), String> {
                 let app_clone = app.clone();
                 if let Err(e) = gs.on_shortcut(sc, move |_app, _shortcut, event| {
                     if event.state == ShortcutState::Pressed {
-                        show_main_window(&app_clone);
+                        toggle_main_window(&app_clone);
                     }
                 }) {
                     errors.push(format!(
