@@ -76,7 +76,21 @@
       <section id="cl-list" class="cl-list" aria-label="版本更新记录">
         <article class="cl-card">
           <div class="cl-head">
-            <div class="cl-ver">v0.2.75 <span class="cl-tag-latest">Latest</span></div>
+            <div class="cl-ver">v0.2.76 <span class="cl-tag-latest">Latest</span></div>
+            <span class="cl-date">2026-12-31</span>
+          </div>
+          <ul class="cl-body">
+            <li>侧边栏改为<strong>拖动中间分隔条自由调整宽度</strong>（<code>68px ~ 240px</code>），移除顶部展开/收起按钮；拖到 <code>≤110px</code> 自动切换为极简图标栏，双击分隔条可在图标栏与展开栏间快速切换。</li>
+            <li>自动记住上次拖动宽度（<code>localStorage</code>）。</li>
+          </ul>
+          <div class="cl-links">
+            <a class="cl-link" href="https://github.com/Mrooze-zeng/yikra/releases/tag/v0.2.76" target="_blank" rel="noopener">查看 Release</a>
+          </div>
+        </article>
+
+        <article class="cl-card">
+          <div class="cl-head">
+            <div class="cl-ver">v0.2.75</div>
             <span class="cl-date">2026-12-31</span>
           </div>
           <ul class="cl-body">
@@ -446,6 +460,10 @@
         const MIRROR = "https://gh-proxy.com/";
 
         const CURATED_NOTES = {
+          "v0.2.76": [
+            "侧边栏改为拖动中间分隔条自由调整宽度（68px ~ 240px），移除顶部展开/收起按钮；拖到 ≤110px 自动切换为极简图标栏，双击分隔条快速切换。",
+            "自动记住上次拖动宽度。",
+          ],
           "v0.2.75": [
             "左侧导航栏与快捷操作栏支持收起为图标模式（默认收起仅 68px 宽），大幅释放右侧工作空间；悬停图标显示名称与快捷键提示。",
             "顶部提供展开/收起切换按钮并自动记住偏好。",

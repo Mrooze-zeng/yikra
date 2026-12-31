@@ -15,8 +15,6 @@ import {
   Languages,
   Loader2,
   MousePointerClick,
-  PanelLeftClose,
-  PanelLeftOpen,
   Settings,
   Square,
   Volume2,
@@ -50,24 +48,56 @@ type TabId = "translate" | "history" | "clipboard" | "settings" | "about";
 export default function MainWindow() {
   const { t } = useI18n();
   const [activeTab, setActiveTab] = useState<TabId>("translate");
-  const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() => {
+  const [sidebarWidth, setSidebarWidth] = useState<number>(() => {
     try {
-      const saved = localStorage.getItem("lt-sidebar-collapsed");
-      return saved === null ? true : saved === "1";
+      const saved = Number(localStorage.getItem("lt-sidebar-width"));
+      if (Number.isFinite(saved) && saved >= 68 && saved <= 260) {
+        return Math.round(saved);
+      }
+      return 68;
     } catch {
-      return true;
+      return 68;
     }
   });
-  const toggleSidebar = () => {
-    setSidebarCollapsed((prev) => {
-      const next = !prev;
+  const [resizingSidebar, setResizingSidebar] = useState(false);
+  const sidebarCollapsed = sidebarWidth <= 110;
+
+  const handleStartSidebarResize = (e: React.MouseEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    const startX = e.clientX;
+    const startW = sidebarWidth;
+    setResizingSidebar(true);
+    let latestW = startW;
+
+    const onMove = (ev: MouseEvent) => {
+      const next = Math.min(240, Math.max(68, Math.round(startW + (ev.clientX - startX))));
+      latestW = next;
+      setSidebarWidth(next);
+    };
+
+    const onUp = () => {
+      setResizingSidebar(false);
+      window.removeEventListener("mousemove", onMove);
+      window.removeEventListener("mouseup", onUp);
       try {
-        localStorage.setItem("lt-sidebar-collapsed", next ? "1" : "0");
+        localStorage.setItem("lt-sidebar-width", String(latestW));
       } catch {
         // noop
       }
-      return next;
-    });
+    };
+
+    window.addEventListener("mousemove", onMove);
+    window.addEventListener("mouseup", onUp);
+  };
+
+  const handleDoubleClickDivider = () => {
+    const next = sidebarCollapsed ? 208 : 68;
+    setSidebarWidth(next);
+    try {
+      localStorage.setItem("lt-sidebar-width", String(next));
+    } catch {
+      // noop
+    }
   };
   const [config, setConfig] = useState<AppConfig>(DEFAULT_CONFIG);
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
@@ -396,43 +426,29 @@ export default function MainWindow() {
 
   return (
     <div className="flex h-screen w-screen bg-slate-50 text-slate-800 select-none dark:bg-[#111113] dark:text-neutral-100">
-      {/* 左侧导航栏（默认收起为图标栏，释放右侧空间，可随时展开） */}
+      {/* 左侧导航栏（拖动中间分隔条左右调整宽度，≤110px 自动切换为图标栏） */}
       <aside
-        className={`flex shrink-0 flex-col border-r border-slate-200/80 bg-white py-4 transition-[width] duration-200 dark:border-white/10 dark:bg-[#18181b] ${
-          sidebarCollapsed ? "w-[68px] px-2" : "w-52 px-3"
-        }`}
+        style={{ width: sidebarWidth }}
+        className={`flex shrink-0 flex-col bg-white py-4 dark:bg-[#18181b] ${
+          resizingSidebar ? "" : "transition-[width] duration-150"
+        } ${sidebarCollapsed ? "px-2" : "px-3"}`}
       >
         <div
           className={`mb-5 flex items-center ${
-            sidebarCollapsed ? "flex-col gap-2" : "justify-between px-1.5"
+            sidebarCollapsed ? "justify-center" : "gap-2.5 px-1.5"
           }`}
         >
-          <div className={`flex items-center ${sidebarCollapsed ? "" : "gap-2.5"}`}>
-            <BrandLogo className="h-9 w-9 shrink-0 rounded-xl shadow-sm" />
-            {!sidebarCollapsed && (
-              <div className="min-w-0">
-                <h1 className="truncate text-sm font-semibold tracking-tight text-slate-900 dark:text-neutral-100">
-                  {t("brand_name")}
-                </h1>
-                <p className="truncate text-[11px] text-slate-400 dark:text-neutral-500">
-                  {t("brand_sub")}
-                </p>
-              </div>
-            )}
-          </div>
-          <button
-            type="button"
-            onClick={toggleSidebar}
-            title={sidebarCollapsed ? "展开侧边栏" : "收起侧边栏"}
-            aria-label={sidebarCollapsed ? "展开侧边栏" : "收起侧边栏"}
-            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:text-neutral-500 dark:hover:bg-white/10 dark:hover:text-neutral-200"
-          >
-            {sidebarCollapsed ? (
-              <PanelLeftOpen className="h-4 w-4" />
-            ) : (
-              <PanelLeftClose className="h-4 w-4" />
-            )}
-          </button>
+          <BrandLogo className="h-9 w-9 shrink-0 rounded-xl shadow-sm" />
+          {!sidebarCollapsed && (
+            <div className="min-w-0">
+              <h1 className="truncate text-sm font-semibold tracking-tight text-slate-900 dark:text-neutral-100">
+                {t("brand_name")}
+              </h1>
+              <p className="truncate text-[11px] text-slate-400 dark:text-neutral-500">
+                {t("brand_sub")}
+              </p>
+            </div>
+          )}
         </div>
 
         <nav className="flex flex-1 flex-col gap-1">
@@ -567,6 +583,18 @@ export default function MainWindow() {
           </button>
         </div>
       </aside>
+
+      {/* 可拖拽分隔条：左右拖动调整侧边栏宽度，双击在图标栏/展开栏之间快速切换 */}
+      <div
+        role="separator"
+        aria-orientation="vertical"
+        title="左右拖动调整侧边栏宽度（双击快速切换）"
+        onMouseDown={handleStartSidebarResize}
+        onDoubleClick={handleDoubleClickDivider}
+        className={`relative z-10 w-1 shrink-0 cursor-col-resize bg-slate-200/80 transition-colors hover:bg-indigo-500/50 dark:bg-white/10 dark:hover:bg-indigo-400/60 ${
+          resizingSidebar ? "bg-indigo-500/70 dark:bg-indigo-400/80" : ""
+        }`}
+      />
 
       {/* 右侧主内容区 */}
       <main className="flex flex-1 flex-col overflow-hidden">
