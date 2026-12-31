@@ -44,7 +44,7 @@ jobs:
         run: npm run tauri build
 
       - name: Upload Windows artifacts
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: windows-bundle
           if-no-files-found: error
@@ -121,7 +121,7 @@ jobs:
           rm -f "${RUNNER_TEMP}/AuthKey.p8"
 
       - name: Upload macOS artifacts
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: macos-bundle
           if-no-files-found: error
@@ -143,7 +143,7 @@ jobs:
       - name: Download Windows artifacts (if succeeded)
         if: needs.build-windows.result == 'success'
         continue-on-error: true
-        uses: actions/download-artifact@v6
+        uses: actions/download-artifact@v8
         with:
           name: windows-bundle
           path: release-assets/windows
@@ -151,7 +151,7 @@ jobs:
       - name: Download macOS artifacts (if succeeded)
         if: needs.build-macos.result == 'success'
         continue-on-error: true
-        uses: actions/download-artifact@v6
+        uses: actions/download-artifact@v8
         with:
           name: macos-bundle
           path: release-assets/macos

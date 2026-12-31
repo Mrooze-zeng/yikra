@@ -76,7 +76,21 @@
       <section id="cl-list" class="cl-list" aria-label="版本更新记录">
         <article class="cl-card">
           <div class="cl-head">
-            <div class="cl-ver">v0.2.77 <span class="cl-tag-latest">Latest</span></div>
+            <div class="cl-ver">v0.2.78 <span class="cl-tag-latest">Latest</span></div>
+            <span class="cl-date">2026-12-31</span>
+          </div>
+          <ul class="cl-body">
+            <li>侧边栏拖动至 <code>&lt; 176px</code>（或启动读取旧宽度）时<strong>自动吸附收缩到最小图标栏（<code>68px</code>）</strong>，不再停留于拉宽的空白图标条状态。</li>
+            <li>CI 升级 <code>actions/upload-artifact@v7</code> 与 <code>actions/download-artifact@v8</code>（原生 Node.js 24）。</li>
+          </ul>
+          <div class="cl-links">
+            <a class="cl-link" href="https://github.com/Mrooze-zeng/yikra/releases/tag/v0.2.78" target="_blank" rel="noopener">查看 Release</a>
+          </div>
+        </article>
+
+        <article class="cl-card">
+          <div class="cl-head">
+            <div class="cl-ver">v0.2.77</div>
             <span class="cl-date">2026-12-31</span>
           </div>
           <ul class="cl-body">
@@ -474,6 +488,10 @@
         const MIRROR = "https://gh-proxy.com/";
 
         const CURATED_NOTES = {
+          "v0.2.78": [
+            "侧边栏拖动至 < 176px 时自动吸附收缩到最小图标栏（68px），不再停留于拉宽的空白图标条状态。",
+            "CI 升级 actions/upload-artifact@v7 与 actions/download-artifact@v8（原生 Node.js 24）。",
+          ],
           "v0.2.77": [
             "优化侧边栏缩放视觉与布局：提高图标栏切换阈值（< 176px）并加上 whitespace-nowrap/truncate，彻底消除文字竖向换行。",
             "分隔条改为透明热区 + 中间极简竖向 pill 抓手，悬停/拖动时高亮拉长。",

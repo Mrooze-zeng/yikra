@@ -51,7 +51,7 @@ export default function MainWindow() {
   const [sidebarWidth, setSidebarWidth] = useState<number>(() => {
     try {
       const saved = Number(localStorage.getItem("lt-sidebar-width"));
-      if (Number.isFinite(saved) && saved >= 68 && saved <= 260) {
+      if (Number.isFinite(saved) && saved >= 176 && saved <= 240) {
         return Math.round(saved);
       }
       return 68;
@@ -71,7 +71,9 @@ export default function MainWindow() {
     let latestW = startW;
 
     const onMove = (ev: MouseEvent) => {
-      const next = Math.min(240, Math.max(68, Math.round(startW + (ev.clientX - startX))));
+      const raw = startW + (ev.clientX - startX);
+      // 低于展开阈值时自动吸附收缩到最小图标栏（68px），避免出现拉宽的空白图标条
+      const next = raw < 176 ? 68 : Math.min(240, Math.round(raw));
       latestW = next;
       setSidebarWidth(next);
     };
