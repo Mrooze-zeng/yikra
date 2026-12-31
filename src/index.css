@@ -44,36 +44,72 @@ html.dark {
   100% { transform: scale(1) rotate(0deg); }
 }
 
-@keyframes lt-easter-float {
+@keyframes lt-snow-fall {
   0% {
     opacity: 0;
-    transform: translate(-50%, -50%) scale(0.6);
+    transform: translate3d(0, -10px, 0) rotate(0deg);
   }
-  18% {
-    opacity: 1;
-    transform: translate(calc(-50% + var(--dx) * 0.45), calc(-50% + var(--dy) * 0.45)) scale(1.06);
+  8% {
+    opacity: 0.95;
   }
-  80% {
-    opacity: 1;
-    transform: translate(calc(-50% + var(--dx) * 0.95), calc(-50% + var(--dy) * 0.95)) scale(1);
+  25% {
+    transform: translate3d(var(--sway), 26vh, 0) rotate(calc(var(--rot) * 0.35));
+  }
+  50% {
+    transform: translate3d(calc(var(--sway) * -0.7), 52vh, 0) rotate(calc(var(--rot) * 0.7));
+  }
+  75% {
+    transform: translate3d(calc(var(--sway) * 0.5), 78vh, 0) rotate(var(--rot));
+  }
+  92% {
+    opacity: 0.9;
   }
   100% {
     opacity: 0;
-    transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy) + 10px)) scale(0.92);
+    transform: translate3d(calc(var(--sway) * -0.4), 104vh, 0) rotate(calc(var(--rot) * 1.25));
   }
+}
+
+@keyframes lt-snow-settle {
+  0% {
+    opacity: 0;
+    transform: translateY(100%);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes lt-snow-fade-in {
+  0% { opacity: 0; }
+  100% { opacity: 1; }
 }
 
 .lt-logo-pop {
   animation: lt-logo-pop 0.48s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.lt-easter-particle {
-  animation: lt-easter-float 1.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+.lt-snowflake {
+  will-change: transform, opacity;
+  animation: lt-snow-fall var(--dur) linear var(--delay) forwards;
+}
+
+.lt-snow-bank {
+  animation: lt-snow-settle 2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  transition: opacity 1.4s ease-out;
+}
+
+.lt-snow-frost {
+  animation: lt-snow-fade-in 1.4s ease-out forwards;
+  transition: opacity 1.4s ease-out;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .lt-logo-pop,
-  .lt-easter-particle {
+  .lt-snowflake,
+  .lt-snow-bank,
+  .lt-snow-frost {
     animation: none;
   }
 }

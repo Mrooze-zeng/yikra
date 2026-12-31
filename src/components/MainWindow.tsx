@@ -106,16 +106,30 @@ export default function MainWindow() {
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
   const [configError, setConfigError] = useState<string | null>(null);
 
-  // Logo 连击彩蛋
+  // Logo 连击彩蛋（下雪 + 薄薄积雪覆盖）
   const logoClickTimesRef = useRef<number[]>([]);
   const easterRoundRef = useRef(0);
+  const snowTimersRef = useRef<number[]>([]);
   const [logoPopKey, setLogoPopKey] = useState(0);
   const [easterToast, setEasterToast] = useState<string | null>(null);
-  const [easterParticles, setEasterParticles] = useState<
-    Array<{ id: number; text: string; x: number; y: number; dx: number; dy: number }>
+  const [snowWaveKey, setSnowWaveKey] = useState(0);
+  const [snowActive, setSnowActive] = useState(false);
+  const [snowMelting, setSnowMelting] = useState(false);
+  const [snowflakes, setSnowflakes] = useState<
+    Array<{
+      id: number;
+      kind: "dot" | "flake" | "pill";
+      text: string;
+      leftPct: number;
+      size: number;
+      delayS: number;
+      durS: number;
+      swayPx: number;
+      rotDeg: number;
+    }>
   >([]);
 
-  const handleLogoClick = (e: React.MouseEvent<HTMLButtonElement>) => {
+  const handleLogoClick = () => {
     const now = Date.now();
     setLogoPopKey((k) => k + 1);
     const recent = logoClickTimesRef.current.filter((t) => now - t < 2200);
@@ -124,42 +138,72 @@ export default function MainWindow() {
 
     if (recent.length >= 5) {
       logoClickTimesRef.current = [];
-      const rect = e.currentTarget.getBoundingClientRect();
-      const cx = rect.left + rect.width / 2;
-      const cy = rect.top + rect.height / 2;
-      const greetings = ["你好!", "Hello!", "こんにちは!", "Bonjour!", "Hola!", "안녕하세요!", "✨", "🎉"];
-      // Logo 位于左上角，向右下象限扇形散开并限制边界，避免被顶部/左侧窗口边缘裁剪
-      const burst = greetings.map((text, idx) => {
-        const ratio = greetings.length > 1 ? idx / (greetings.length - 1) : 0.5;
-        const angle = 0.08 + ratio * 1.28; // 约 5° ~ 78°，朝向右下可见区域
-        const dist = 96 + (idx % 3) * 46;
-        const dx = Math.max(48, Math.round(Math.cos(angle) * dist + 16));
-        const dy = Math.max(12, Math.round(Math.sin(angle) * dist + 12));
-        return {
-          id: now + idx,
+      for (const id of snowTimersRef.current) {
+        window.clearTimeout(id);
+      }
+      snowTimersRef.current = [];
+
+      const greetings = ["你好!", "Hello!", "こんにちは!", "Bonjour!", "Hola!", "안녕하세요!"];
+      const flakeGlyphs = ["❄", "❅", "✻"];
+      const flakes: typeof snowflakes = [];
+
+      // 6 枚多语言问候雪花，均匀分布在上方不同位置飘落
+      greetings.forEach((text, i) => {
+        flakes.push({
+          id: now + i,
+          kind: "pill",
           text,
-          x: cx,
-          y: cy,
-          dx,
-          dy,
-        };
+          leftPct: 10 + i * 15 + ((i % 2 === 0 ? -1 : 1) * 2),
+          size: 11,
+          delayS: i * 0.34,
+          durS: 4.8 + (i % 3) * 0.7,
+          swayPx: (i % 2 === 0 ? 1 : -1) * (18 + (i % 3) * 8),
+          rotDeg: (i % 2 === 0 ? 1 : -1) * 14,
+        });
       });
-      setEasterParticles(burst);
-      window.setTimeout(() => {
-        setEasterParticles((prev) => prev.filter((p) => !burst.some((b) => b.id === p.id)));
-      }, 1700);
+
+      // 22 枚雪花与柔光雪点铺满全屏
+      for (let i = 0; i < 22; i++) {
+        const isGlyph = i % 3 === 0;
+        flakes.push({
+          id: now + 100 + i,
+          kind: isGlyph ? "flake" : "dot",
+          text: isGlyph ? flakeGlyphs[i % flakeGlyphs.length] : "",
+          leftPct: ((i * 37 + 11) % 94) + 3,
+          size: isGlyph ? 11 + (i % 4) * 3 : 4 + (i % 4) * 2,
+          delayS: (i % 9) * 0.28 + Math.floor(i / 9) * 0.35,
+          durS: 3.8 + (i % 5) * 0.65,
+          swayPx: (i % 2 === 0 ? 1 : -1) * (14 + (i % 4) * 9),
+          rotDeg: (i % 2 === 0 ? 1 : -1) * (90 + (i % 4) * 45),
+        });
+      }
+
+      setSnowWaveKey((k) => k + 1);
+      setSnowflakes(flakes);
+      setSnowActive(true);
+      setSnowMelting(false);
 
       const messages = [
-        "🎉 你发现了轻译彩蛋！愿你每次翻译都信达雅 ✨",
+        "❄️ 下雪啦！愿你每次翻译都像初雪一样澄澈 ✨",
         "🌍 Hello · 你好 · こんにちは · Bonjour · Hola!",
-        "🚀 隐藏成就解锁：连击大师（已连点 5 次 Logo）",
+        "☃️ 隐藏成就解锁：初雪召唤师（已连点 5 次 Logo）",
       ];
       const msg = messages[easterRoundRef.current % messages.length];
       easterRoundRef.current += 1;
       setEasterToast(msg);
-      window.setTimeout(() => {
+
+      const tToast = window.setTimeout(() => {
         setEasterToast((cur) => (cur === msg ? null : cur));
-      }, 3200);
+      }, 3600);
+      const tMelt = window.setTimeout(() => {
+        setSnowMelting(true);
+      }, 6400);
+      const tEnd = window.setTimeout(() => {
+        setSnowActive(false);
+        setSnowMelting(false);
+        setSnowflakes([]);
+      }, 8000);
+      snowTimersRef.current = [tToast, tMelt, tEnd];
     }
   };
 
@@ -1027,27 +1071,114 @@ export default function MainWindow() {
         </div>
       )}
 
-      {easterParticles.length > 0 && (
-        <div className="pointer-events-none fixed inset-0 z-50 overflow-hidden">
-          {easterParticles.map((p) => (
-            <span
-              key={p.id}
-              style={{
-                left: p.x,
-                top: p.y,
-                ["--dx" as string]: `${p.dx}px`,
-                ["--dy" as string]: `${p.dy}px`,
-              }}
-              className="lt-easter-particle fixed whitespace-nowrap rounded-full border border-indigo-200/70 bg-white/90 px-2 py-0.5 text-[11px] font-medium text-indigo-600 shadow-sm backdrop-blur-sm dark:border-indigo-400/30 dark:bg-[#1f1f26]/90 dark:text-indigo-300"
-            >
-              {p.text}
-            </span>
-          ))}
+      {snowActive && (
+        <div
+          key={snowWaveKey}
+          aria-hidden="true"
+          className="pointer-events-none fixed inset-0 z-50 overflow-hidden"
+        >
+          {/* 顶部淡淡寒霜光晕 */}
+          <div
+            className={`lt-snow-frost fixed inset-x-0 top-0 h-14 bg-gradient-to-b from-sky-100/55 via-white/25 to-transparent dark:from-sky-200/20 dark:via-white/10 dark:to-transparent ${
+              snowMelting ? "opacity-0" : "opacity-100"
+            }`}
+          />
+
+          {/* 左侧边栏顶部薄薄积雪 */}
+          <div
+            style={{ width: sidebarWidth }}
+            className={`lt-snow-frost fixed left-0 top-0 h-3 bg-gradient-to-b from-white/95 via-sky-50/75 to-transparent shadow-[0_2px_10px_rgba(186,230,253,0.45)] dark:from-slate-100/80 dark:via-sky-100/35 dark:to-transparent ${
+              snowMelting ? "opacity-0" : "opacity-100"
+            }`}
+          />
+
+          {/* Logo 顶帽一点积雪 */}
+          <svg
+            viewBox="0 0 40 12"
+            className={`lt-snow-frost fixed left-[14px] top-[11px] h-3 w-10 drop-shadow-sm ${
+              snowMelting ? "opacity-0" : "opacity-100"
+            }`}
+          >
+            <path
+              d="M2,10 C4,3 11,1 20,2 C29,1 36,3 38,10 C32,8 26,11 20,9 C14,11 8,8 2,10 Z"
+              className="fill-white/95 dark:fill-slate-100/90"
+            />
+          </svg>
+
+          {/* 右侧主区域边缘薄霜 */}
+          <div
+            className={`lt-snow-frost fixed inset-y-0 right-0 w-3 bg-gradient-to-l from-white/50 to-transparent dark:from-sky-100/15 dark:to-transparent ${
+              snowMelting ? "opacity-0" : "opacity-100"
+            }`}
+          />
+
+          {/* 飘落的雪花与多语言问候雪片 */}
+          {snowflakes.map((p) => {
+            const style = {
+              left: `${p.leftPct}%`,
+              top: "-28px",
+              ["--delay" as string]: `${p.delayS}s`,
+              ["--dur" as string]: `${p.durS}s`,
+              ["--sway" as string]: `${p.swayPx}px`,
+              ["--rot" as string]: `${p.rotDeg}deg`,
+            };
+            if (p.kind === "pill") {
+              return (
+                <span
+                  key={p.id}
+                  style={style}
+                  className="lt-snowflake fixed whitespace-nowrap rounded-full border border-sky-200/80 bg-white/90 px-2 py-0.5 text-[11px] font-medium text-sky-700 shadow-sm backdrop-blur-sm dark:border-sky-200/35 dark:bg-[#1c2330]/85 dark:text-sky-100"
+                >
+                  ❄ {p.text}
+                </span>
+              );
+            }
+            if (p.kind === "flake") {
+              return (
+                <span
+                  key={p.id}
+                  style={{ ...style, fontSize: `${p.size}px` }}
+                  className="lt-snowflake fixed leading-none text-sky-200 drop-shadow-[0_1px_4px_rgba(56,189,248,0.45)] dark:text-white/90"
+                >
+                  {p.text}
+                </span>
+              );
+            }
+            return (
+              <span
+                key={p.id}
+                style={{
+                  ...style,
+                  width: `${p.size}px`,
+                  height: `${p.size}px`,
+                }}
+                className="lt-snowflake fixed rounded-full bg-white/90 shadow-[0_0_8px_rgba(186,230,253,0.9)] dark:bg-slate-100/90"
+              />
+            );
+          })}
+
+          {/* 底部一层薄薄起伏的积雪 */}
+          <svg
+            viewBox="0 0 1200 44"
+            preserveAspectRatio="none"
+            className={`lt-snow-bank fixed inset-x-0 bottom-0 h-9 w-full drop-shadow-[0_-2px_8px_rgba(186,230,253,0.45)] ${
+              snowMelting ? "opacity-0" : "opacity-100"
+            }`}
+          >
+            <path
+              d="M0,26 C90,14 170,30 280,22 C390,14 470,28 600,20 C730,12 830,30 960,18 C1060,10 1140,24 1200,18 L1200,44 L0,44 Z"
+              className="fill-sky-100/70 dark:fill-sky-100/35"
+            />
+            <path
+              d="M0,32 C110,20 220,34 340,26 C460,18 560,34 690,26 C820,18 930,34 1060,24 C1125,20 1170,28 1200,26 L1200,44 L0,44 Z"
+              className="fill-white/95 dark:fill-slate-100/85"
+            />
+          </svg>
         </div>
       )}
 
       {easterToast && (
-        <div className="pointer-events-none fixed bottom-5 left-1/2 z-50 -translate-x-1/2 whitespace-nowrap rounded-full border border-indigo-200/80 bg-white/95 px-4 py-2 text-xs font-medium text-indigo-700 shadow-lg backdrop-blur-md dark:border-indigo-500/40 dark:bg-[#18181f]/95 dark:text-indigo-200">
+        <div className="pointer-events-none fixed bottom-10 left-1/2 z-50 -translate-x-1/2 whitespace-nowrap rounded-full border border-sky-200/80 bg-white/95 px-4 py-2 text-xs font-medium text-sky-800 shadow-lg backdrop-blur-md dark:border-sky-200/30 dark:bg-[#161c26]/95 dark:text-sky-100">
           {easterToast}
         </div>
       )}
