@@ -76,7 +76,21 @@
       <section id="cl-list" class="cl-list" aria-label="版本更新记录">
         <article class="cl-card">
           <div class="cl-head">
-            <div class="cl-ver">v0.2.74 <span class="cl-tag-latest">Latest</span></div>
+            <div class="cl-ver">v0.2.75 <span class="cl-tag-latest">Latest</span></div>
+            <span class="cl-date">2026-12-31</span>
+          </div>
+          <ul class="cl-body">
+            <li>左侧导航栏与快捷操作栏支持<strong>收起为图标模式</strong>（默认收起仅 <code>68px</code> 宽），大幅释放右侧翻译/剪贴板/设置工作空间；悬停图标显示名称与快捷键提示。</li>
+            <li>顶部提供展开/收起切换按钮并自动记住偏好（<code>localStorage</code>）。</li>
+          </ul>
+          <div class="cl-links">
+            <a class="cl-link" href="https://github.com/Mrooze-zeng/yikra/releases/tag/v0.2.75" target="_blank" rel="noopener">查看 Release</a>
+          </div>
+        </article>
+
+        <article class="cl-card">
+          <div class="cl-head">
+            <div class="cl-ver">v0.2.74</div>
             <span class="cl-date">2026-12-30</span>
           </div>
           <ul class="cl-body">
@@ -432,6 +446,10 @@
         const MIRROR = "https://gh-proxy.com/";
 
         const CURATED_NOTES = {
+          "v0.2.75": [
+            "左侧导航栏与快捷操作栏支持收起为图标模式（默认收起仅 68px 宽），大幅释放右侧工作空间；悬停图标显示名称与快捷键提示。",
+            "顶部提供展开/收起切换按钮并自动记住偏好。",
+          ],
           "v0.2.74": [
             "优化 AI「回复建议」提示词并加入少样本示例：严禁复述/照抄对方原文，明确收件人回复视角。",
             "支持按消息场景动态生成自然短标签（如 简短随意 / 更热情 / 积极接手 / 确认细节），告别生硬固定标签。",

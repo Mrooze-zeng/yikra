@@ -15,6 +15,8 @@ import {
   Languages,
   Loader2,
   MousePointerClick,
+  PanelLeftClose,
+  PanelLeftOpen,
   Settings,
   Square,
   Volume2,
@@ -48,6 +50,25 @@ type TabId = "translate" | "history" | "clipboard" | "settings" | "about";
 export default function MainWindow() {
   const { t } = useI18n();
   const [activeTab, setActiveTab] = useState<TabId>("translate");
+  const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() => {
+    try {
+      const saved = localStorage.getItem("lt-sidebar-collapsed");
+      return saved === null ? true : saved === "1";
+    } catch {
+      return true;
+    }
+  });
+  const toggleSidebar = () => {
+    setSidebarCollapsed((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem("lt-sidebar-collapsed", next ? "1" : "0");
+      } catch {
+        // noop
+      }
+      return next;
+    });
+  };
   const [config, setConfig] = useState<AppConfig>(DEFAULT_CONFIG);
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
   const [configError, setConfigError] = useState<string | null>(null);
@@ -375,16 +396,43 @@ export default function MainWindow() {
 
   return (
     <div className="flex h-screen w-screen bg-slate-50 text-slate-800 select-none dark:bg-[#111113] dark:text-neutral-100">
-      {/* 左侧导航栏 */}
-      <aside className="flex w-52 flex-col border-r border-slate-200/80 bg-white px-3 py-5 dark:border-white/10 dark:bg-[#18181b]">
-        <div className="mb-6 flex items-center gap-2.5 px-2.5">
-          <BrandLogo className="h-9 w-9 shrink-0 rounded-xl shadow-sm" />
-          <div>
-            <h1 className="text-sm font-semibold tracking-tight text-slate-900 dark:text-neutral-100">
-              {t("brand_name")}
-            </h1>
-            <p className="text-[11px] text-slate-400 dark:text-neutral-500">{t("brand_sub")}</p>
+      {/* 左侧导航栏（默认收起为图标栏，释放右侧空间，可随时展开） */}
+      <aside
+        className={`flex shrink-0 flex-col border-r border-slate-200/80 bg-white py-4 transition-[width] duration-200 dark:border-white/10 dark:bg-[#18181b] ${
+          sidebarCollapsed ? "w-[68px] px-2" : "w-52 px-3"
+        }`}
+      >
+        <div
+          className={`mb-5 flex items-center ${
+            sidebarCollapsed ? "flex-col gap-2" : "justify-between px-1.5"
+          }`}
+        >
+          <div className={`flex items-center ${sidebarCollapsed ? "" : "gap-2.5"}`}>
+            <BrandLogo className="h-9 w-9 shrink-0 rounded-xl shadow-sm" />
+            {!sidebarCollapsed && (
+              <div className="min-w-0">
+                <h1 className="truncate text-sm font-semibold tracking-tight text-slate-900 dark:text-neutral-100">
+                  {t("brand_name")}
+                </h1>
+                <p className="truncate text-[11px] text-slate-400 dark:text-neutral-500">
+                  {t("brand_sub")}
+                </p>
+              </div>
+            )}
           </div>
+          <button
+            type="button"
+            onClick={toggleSidebar}
+            title={sidebarCollapsed ? "展开侧边栏" : "收起侧边栏"}
+            aria-label={sidebarCollapsed ? "展开侧边栏" : "收起侧边栏"}
+            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:text-neutral-500 dark:hover:bg-white/10 dark:hover:text-neutral-200"
+          >
+            {sidebarCollapsed ? (
+              <PanelLeftOpen className="h-4 w-4" />
+            ) : (
+              <PanelLeftClose className="h-4 w-4" />
+            )}
+          </button>
         </div>
 
         <nav className="flex flex-1 flex-col gap-1">
@@ -395,16 +443,26 @@ export default function MainWindow() {
               <button
                 key={item.id}
                 onClick={() => setActiveTab(item.id)}
-                className={`flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${
+                title={item.label}
+                aria-label={item.label}
+                className={`relative flex items-center rounded-xl text-sm font-medium transition-colors ${
+                  sidebarCollapsed
+                    ? "h-10 w-full justify-center"
+                    : "gap-2.5 px-3 py-2.5"
+                } ${
                   active
                     ? "bg-indigo-50 text-indigo-600 dark:bg-indigo-500/20 dark:text-indigo-300"
                     : "text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-neutral-400 dark:hover:bg-white/10 dark:hover:text-neutral-100"
                 }`}
               >
-                <Icon className="h-4 w-4" />
-                {item.label}
+                <Icon className="h-4 w-4 shrink-0" />
+                {!sidebarCollapsed && <span className="truncate">{item.label}</span>}
                 {item.id === "settings" && updateStatus === "available" && (
-                  <span className="ml-auto h-2 w-2 rounded-full bg-indigo-500" />
+                  <span
+                    className={`h-2 w-2 rounded-full bg-indigo-500 ${
+                      sidebarCollapsed ? "absolute right-2.5 top-2" : "ml-auto"
+                    }`}
+                  />
                 )}
               </button>
             );
@@ -412,23 +470,41 @@ export default function MainWindow() {
         </nav>
 
         {/* 快捷操作与热键提示 */}
-        <div className="mt-4 space-y-2 rounded-2xl border border-slate-200/70 bg-slate-50/90 p-3 dark:border-white/10 dark:bg-[#111113]/70">
+        <div
+          className={`mt-4 space-y-2 rounded-2xl border border-slate-200/70 bg-slate-50/90 dark:border-white/10 dark:bg-[#111113]/70 ${
+            sidebarCollapsed ? "p-1.5" : "p-3"
+          }`}
+        >
           <button
             onClick={handleStartScreenshot}
-            className="flex w-full items-center justify-between rounded-xl bg-indigo-600 px-3 py-2 text-xs font-medium text-white shadow-sm transition hover:bg-indigo-700"
+            title={`${t("btn_screenshot")} (${formatShortcut(config.screenshotShortcut)})`}
+            aria-label={t("btn_screenshot")}
+            className={`flex w-full items-center rounded-xl bg-indigo-600 text-xs font-medium text-white shadow-sm transition hover:bg-indigo-700 ${
+              sidebarCollapsed ? "h-9 justify-center" : "justify-between px-3 py-2"
+            }`}
           >
             <span className="flex items-center gap-1.5">
-              <Camera className="h-3.5 w-3.5" />
-              {t("btn_screenshot")}
+              <Camera className="h-4 w-4 shrink-0" />
+              {!sidebarCollapsed && t("btn_screenshot")}
             </span>
-            <kbd className="rounded bg-white/20 px-1.5 py-0.5 text-[10px]">
-              {formatShortcut(config.screenshotShortcut)}
-            </kbd>
+            {!sidebarCollapsed && (
+              <kbd className="rounded bg-white/20 px-1.5 py-0.5 text-[10px]">
+                {formatShortcut(config.screenshotShortcut)}
+              </kbd>
+            )}
           </button>
 
           <button
             onClick={handleToggleRecording}
-            className={`flex w-full items-center justify-between rounded-xl border px-3 py-2 text-xs font-medium transition ${
+            title={
+              recording
+                ? `停止录屏 (${formatRecDuration(recordingSecs)})`
+                : `屏幕录制 (${formatShortcut(config.recordingShortcut || "Alt+R")})`
+            }
+            aria-label={recording ? "停止录屏" : "屏幕录制"}
+            className={`flex w-full items-center rounded-xl border text-xs font-medium transition ${
+              sidebarCollapsed ? "relative h-9 justify-center" : "justify-between px-3 py-2"
+            } ${
               recording
                 ? "border-rose-300 bg-rose-500 text-white shadow-sm hover:bg-rose-600 dark:border-rose-500/60"
                 : "border-slate-200 bg-white text-slate-700 hover:bg-slate-100 dark:border-white/10 dark:bg-[#18181b] dark:text-neutral-200 dark:hover:bg-white/10"
@@ -436,47 +512,58 @@ export default function MainWindow() {
           >
             <span className="flex items-center gap-1.5">
               {recording ? (
-                <Square className="h-3 w-3 fill-current" />
+                <Square className="h-3.5 w-3.5 shrink-0 fill-current" />
               ) : (
-                <Film className="h-3.5 w-3.5" />
+                <Film className="h-4 w-4 shrink-0" />
               )}
-              {recording ? "停止录屏" : "屏幕录制"}
+              {!sidebarCollapsed && (recording ? "停止录屏" : "屏幕录制")}
             </span>
-            {recording ? (
-              <span className="flex items-center gap-1 rounded bg-black/20 px-1.5 py-0.5 font-mono text-[10px]">
-                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-white" />
-                {formatRecDuration(recordingSecs)}
-              </span>
-            ) : (
-              <kbd className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] text-slate-500 dark:bg-white/10 dark:text-neutral-400">
-                {formatShortcut(config.recordingShortcut || "Alt+R")}
-              </kbd>
-            )}
+            {!sidebarCollapsed &&
+              (recording ? (
+                <span className="flex items-center gap-1 rounded bg-black/20 px-1.5 py-0.5 font-mono text-[10px]">
+                  <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-white" />
+                  {formatRecDuration(recordingSecs)}
+                </span>
+              ) : (
+                <kbd className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] text-slate-500 dark:bg-white/10 dark:text-neutral-400">
+                  {formatShortcut(config.recordingShortcut || "Alt+R")}
+                </kbd>
+              ))}
           </button>
 
           <button
             onClick={handleTriggerSelection}
-            className="flex w-full items-center justify-between rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 transition hover:border-indigo-300 hover:text-indigo-600 dark:border-white/10 dark:bg-[#1f1f23] dark:text-neutral-200 dark:hover:border-indigo-400/50 dark:hover:text-indigo-300"
+            title={`${t("btn_selection")} (${formatShortcut(config.selectionShortcut)})`}
+            aria-label={t("btn_selection")}
+            className={`flex w-full items-center rounded-xl border border-slate-200 bg-white text-xs font-medium text-slate-700 transition hover:border-indigo-300 hover:text-indigo-600 dark:border-white/10 dark:bg-[#1f1f23] dark:text-neutral-200 dark:hover:border-indigo-400/50 dark:hover:text-indigo-300 ${
+              sidebarCollapsed ? "h-9 justify-center" : "justify-between px-3 py-2"
+            }`}
           >
             <span className="flex items-center gap-1.5">
-              <MousePointerClick className="h-3.5 w-3.5" />
-              {t("btn_selection")}
+              <MousePointerClick className="h-4 w-4 shrink-0" />
+              {!sidebarCollapsed && t("btn_selection")}
             </span>
-            <kbd className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] text-slate-500 dark:bg-white/10 dark:text-neutral-400">
-              {formatShortcut(config.selectionShortcut)}
-            </kbd>
+            {!sidebarCollapsed && (
+              <kbd className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] text-slate-500 dark:bg-white/10 dark:text-neutral-400">
+                {formatShortcut(config.selectionShortcut)}
+              </kbd>
+            )}
           </button>
 
-          <p className="px-0.5 text-[11px] leading-relaxed text-slate-400 dark:text-neutral-500">
-            {t("tray_hint")}
-          </p>
+          {!sidebarCollapsed && (
+            <p className="px-0.5 text-[11px] leading-relaxed text-slate-400 dark:text-neutral-500">
+              {t("tray_hint")}
+            </p>
+          )}
 
           <button
             onClick={() => handleOpenUrl(GITHUB_ISSUE_URL)}
+            title={t("btn_issue")}
+            aria-label={t("btn_issue")}
             className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-transparent py-1.5 text-[11px] font-medium text-slate-500 transition hover:bg-slate-200/70 hover:text-indigo-600 dark:text-neutral-400 dark:hover:bg-white/10 dark:hover:text-indigo-300"
           >
-            <Bug className="h-3.5 w-3.5" />
-            {t("btn_issue")}
+            <Bug className="h-3.5 w-3.5 shrink-0" />
+            {!sidebarCollapsed && t("btn_issue")}
           </button>
         </div>
       </aside>
