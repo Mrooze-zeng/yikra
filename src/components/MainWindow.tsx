@@ -429,29 +429,31 @@ export default function MainWindow() {
 
   return (
     <div className="flex h-screen w-screen bg-slate-50 text-slate-800 select-none dark:bg-[#111113] dark:text-neutral-100">
-      {/* 左侧导航栏（拖动中间分隔条左右调整宽度，≤110px 自动切换为图标栏） */}
+      {/* 左侧导航栏（支持点击中间 pill 按钮展开/收起，或拖拽分隔条调整宽度） */}
       <aside
         style={{ width: sidebarWidth }}
-        className={`flex shrink-0 flex-col overflow-hidden border-r border-slate-200/60 bg-white py-4 dark:border-white/[0.06] dark:bg-[#18181b] ${
-          resizingSidebar ? "" : "transition-[width] duration-150"
-        } ${sidebarCollapsed ? "px-2" : "px-3"}`}
+        className={`flex shrink-0 flex-col overflow-hidden border-r border-slate-200/60 bg-white px-2.5 py-4 will-change-[width] dark:border-white/[0.06] dark:bg-[#18181b] ${
+          resizingSidebar
+            ? ""
+            : "transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+        }`}
       >
-        <div
-          className={`mb-5 flex items-center ${
-            sidebarCollapsed ? "justify-center" : "gap-2.5 px-1.5"
-          }`}
-        >
+        <div className="mb-5 flex items-center pl-1.5">
           <BrandLogo className="h-9 w-9 shrink-0 rounded-xl shadow-sm" />
-          {!sidebarCollapsed && (
-            <div className="min-w-0">
-              <h1 className="truncate text-sm font-semibold tracking-tight text-slate-900 dark:text-neutral-100">
-                {t("brand_name")}
-              </h1>
-              <p className="truncate text-[11px] text-slate-400 dark:text-neutral-500">
-                {t("brand_sub")}
-              </p>
-            </div>
-          )}
+          <div
+            className={`min-w-0 overflow-hidden whitespace-nowrap transition-[opacity,max-width,margin] duration-200 ease-out ${
+              sidebarCollapsed
+                ? "ml-0 max-w-0 opacity-0 pointer-events-none"
+                : "ml-2.5 max-w-[140px] opacity-100"
+            }`}
+          >
+            <h1 className="truncate text-sm font-semibold tracking-tight text-slate-900 dark:text-neutral-100">
+              {t("brand_name")}
+            </h1>
+            <p className="truncate text-[11px] text-slate-400 dark:text-neutral-500">
+              {t("brand_sub")}
+            </p>
+          </div>
         </div>
 
         <nav className="flex flex-1 flex-col gap-1">
@@ -464,21 +466,25 @@ export default function MainWindow() {
                 onClick={() => setActiveTab(item.id)}
                 title={item.label}
                 aria-label={item.label}
-                className={`relative flex items-center rounded-xl text-sm font-medium transition-colors ${
-                  sidebarCollapsed
-                    ? "h-10 w-full justify-center"
-                    : "gap-2.5 px-3 py-2.5"
-                } ${
+                className={`relative flex h-10 w-full items-center overflow-hidden rounded-xl pl-4 pr-3 text-sm font-medium transition-colors ${
                   active
                     ? "bg-indigo-50 text-indigo-600 dark:bg-indigo-500/20 dark:text-indigo-300"
                     : "text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-neutral-400 dark:hover:bg-white/10 dark:hover:text-neutral-100"
                 }`}
               >
                 <Icon className="h-4 w-4 shrink-0" />
-                {!sidebarCollapsed && <span className="truncate">{item.label}</span>}
+                <span
+                  className={`truncate whitespace-nowrap transition-[opacity,max-width,margin] duration-200 ease-out ${
+                    sidebarCollapsed
+                      ? "ml-0 max-w-0 opacity-0"
+                      : "ml-2.5 max-w-[140px] opacity-100"
+                  }`}
+                >
+                  {item.label}
+                </span>
                 {item.id === "settings" && updateStatus === "available" && (
                   <span
-                    className={`h-2 w-2 rounded-full bg-indigo-500 ${
+                    className={`h-2 w-2 shrink-0 rounded-full bg-indigo-500 transition-all duration-200 ${
                       sidebarCollapsed ? "absolute right-2.5 top-2" : "ml-auto"
                     }`}
                   />
@@ -490,27 +496,35 @@ export default function MainWindow() {
 
         {/* 快捷操作与热键提示 */}
         <div
-          className={`mt-4 space-y-2 rounded-2xl border border-slate-200/70 bg-slate-50/90 dark:border-white/10 dark:bg-[#111113]/70 ${
-            sidebarCollapsed ? "p-1.5" : "p-3"
+          className={`mt-4 space-y-2 rounded-2xl border border-slate-200/70 bg-slate-50/90 transition-[padding] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] dark:border-white/10 dark:bg-[#111113]/70 ${
+            sidebarCollapsed ? "p-1.5" : "p-2.5"
           }`}
         >
           <button
             onClick={handleStartScreenshot}
             title={`${t("btn_screenshot")} (${formatShortcut(config.screenshotShortcut)})`}
             aria-label={t("btn_screenshot")}
-            className={`flex w-full items-center rounded-xl bg-indigo-600 text-xs font-medium text-white shadow-sm transition hover:bg-indigo-700 ${
-              sidebarCollapsed ? "h-9 justify-center" : "justify-between px-3 py-2"
-            }`}
+            className="flex h-9 w-full items-center overflow-hidden rounded-xl bg-indigo-600 px-2.5 text-xs font-medium text-white shadow-sm transition hover:bg-indigo-700"
           >
-            <span className="flex min-w-0 items-center gap-1.5 whitespace-nowrap">
-              <Camera className="h-4 w-4 shrink-0" />
-              {!sidebarCollapsed && <span className="truncate">{t("btn_screenshot")}</span>}
+            <Camera className="h-4 w-4 shrink-0" />
+            <span
+              className={`truncate whitespace-nowrap transition-[opacity,max-width,margin] duration-200 ease-out ${
+                sidebarCollapsed
+                  ? "ml-0 max-w-0 opacity-0"
+                  : "ml-2 max-w-[110px] opacity-100"
+              }`}
+            >
+              {t("btn_screenshot")}
             </span>
-            {showShortcutBadges && (
-              <kbd className="shrink-0 rounded bg-white/20 px-1.5 py-0.5 text-[10px]">
-                {formatShortcut(config.screenshotShortcut)}
-              </kbd>
-            )}
+            <kbd
+              className={`ml-auto shrink-0 overflow-hidden whitespace-nowrap rounded bg-white/20 text-[10px] transition-[opacity,max-width,padding] duration-200 ease-out ${
+                showShortcutBadges
+                  ? "max-w-[64px] px-1.5 py-0.5 opacity-100"
+                  : "max-w-0 px-0 py-0 opacity-0"
+              }`}
+            >
+              {formatShortcut(config.screenshotShortcut)}
+            </kbd>
           </button>
 
           <button
@@ -521,70 +535,101 @@ export default function MainWindow() {
                 : `屏幕录制 (${formatShortcut(config.recordingShortcut || "Alt+R")})`
             }
             aria-label={recording ? "停止录屏" : "屏幕录制"}
-            className={`flex w-full items-center rounded-xl border text-xs font-medium transition ${
-              sidebarCollapsed ? "relative h-9 justify-center" : "justify-between px-3 py-2"
-            } ${
+            className={`flex h-9 w-full items-center overflow-hidden rounded-xl border px-2.5 text-xs font-medium transition ${
               recording
                 ? "border-rose-300 bg-rose-500 text-white shadow-sm hover:bg-rose-600 dark:border-rose-500/60"
                 : "border-slate-200 bg-white text-slate-700 hover:bg-slate-100 dark:border-white/10 dark:bg-[#18181b] dark:text-neutral-200 dark:hover:bg-white/10"
             }`}
           >
-            <span className="flex min-w-0 items-center gap-1.5 whitespace-nowrap">
-              {recording ? (
-                <Square className="h-3.5 w-3.5 shrink-0 fill-current" />
-              ) : (
-                <Film className="h-4 w-4 shrink-0" />
-              )}
-              {!sidebarCollapsed && (
-                <span className="truncate">{recording ? "停止录屏" : "屏幕录制"}</span>
-              )}
+            {recording ? (
+              <Square className="h-3.5 w-3.5 shrink-0 fill-current" />
+            ) : (
+              <Film className="h-4 w-4 shrink-0" />
+            )}
+            <span
+              className={`truncate whitespace-nowrap transition-[opacity,max-width,margin] duration-200 ease-out ${
+                sidebarCollapsed
+                  ? "ml-0 max-w-0 opacity-0"
+                  : "ml-2 max-w-[110px] opacity-100"
+              }`}
+            >
+              {recording ? "停止录屏" : "屏幕录制"}
             </span>
-            {showShortcutBadges &&
-              (recording ? (
-                <span className="flex shrink-0 items-center gap-1 rounded bg-black/20 px-1.5 py-0.5 font-mono text-[10px]">
-                  <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-white" />
-                  {formatRecDuration(recordingSecs)}
-                </span>
-              ) : (
-                <kbd className="shrink-0 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] text-slate-500 dark:bg-white/10 dark:text-neutral-400">
-                  {formatShortcut(config.recordingShortcut || "Alt+R")}
-                </kbd>
-              ))}
+            {recording ? (
+              <span
+                className={`ml-auto flex shrink-0 items-center gap-1 overflow-hidden whitespace-nowrap rounded bg-black/20 font-mono text-[10px] transition-[opacity,max-width,padding] duration-200 ease-out ${
+                  showShortcutBadges
+                    ? "max-w-[72px] px-1.5 py-0.5 opacity-100"
+                    : "max-w-0 px-0 py-0 opacity-0"
+                }`}
+              >
+                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-white" />
+                {formatRecDuration(recordingSecs)}
+              </span>
+            ) : (
+              <kbd
+                className={`ml-auto shrink-0 overflow-hidden whitespace-nowrap rounded bg-slate-100 text-[10px] text-slate-500 transition-[opacity,max-width,padding] duration-200 ease-out dark:bg-white/10 dark:text-neutral-400 ${
+                  showShortcutBadges
+                    ? "max-w-[64px] px-1.5 py-0.5 opacity-100"
+                    : "max-w-0 px-0 py-0 opacity-0"
+                }`}
+              >
+                {formatShortcut(config.recordingShortcut || "Alt+R")}
+              </kbd>
+            )}
           </button>
 
           <button
             onClick={handleTriggerSelection}
             title={`${t("btn_selection")} (${formatShortcut(config.selectionShortcut)})`}
             aria-label={t("btn_selection")}
-            className={`flex w-full items-center rounded-xl border border-slate-200 bg-white text-xs font-medium text-slate-700 transition hover:border-indigo-300 hover:text-indigo-600 dark:border-white/10 dark:bg-[#1f1f23] dark:text-neutral-200 dark:hover:border-indigo-400/50 dark:hover:text-indigo-300 ${
-              sidebarCollapsed ? "h-9 justify-center" : "justify-between px-3 py-2"
-            }`}
+            className="flex h-9 w-full items-center overflow-hidden rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 transition hover:border-indigo-300 hover:text-indigo-600 dark:border-white/10 dark:bg-[#1f1f23] dark:text-neutral-200 dark:hover:border-indigo-400/50 dark:hover:text-indigo-300"
           >
-            <span className="flex min-w-0 items-center gap-1.5 whitespace-nowrap">
-              <MousePointerClick className="h-4 w-4 shrink-0" />
-              {!sidebarCollapsed && <span className="truncate">{t("btn_selection")}</span>}
+            <MousePointerClick className="h-4 w-4 shrink-0" />
+            <span
+              className={`truncate whitespace-nowrap transition-[opacity,max-width,margin] duration-200 ease-out ${
+                sidebarCollapsed
+                  ? "ml-0 max-w-0 opacity-0"
+                  : "ml-2 max-w-[110px] opacity-100"
+              }`}
+            >
+              {t("btn_selection")}
             </span>
-            {showShortcutBadges && (
-              <kbd className="shrink-0 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] text-slate-500 dark:bg-white/10 dark:text-neutral-400">
-                {formatShortcut(config.selectionShortcut)}
-              </kbd>
-            )}
+            <kbd
+              className={`ml-auto shrink-0 overflow-hidden whitespace-nowrap rounded bg-slate-100 text-[10px] text-slate-500 transition-[opacity,max-width,padding] duration-200 ease-out dark:bg-white/10 dark:text-neutral-400 ${
+                showShortcutBadges
+                  ? "max-w-[64px] px-1.5 py-0.5 opacity-100"
+                  : "max-w-0 px-0 py-0 opacity-0"
+              }`}
+            >
+              {formatShortcut(config.selectionShortcut)}
+            </kbd>
           </button>
 
-          {!sidebarCollapsed && (
-            <p className="px-0.5 text-[11px] leading-relaxed text-slate-400 dark:text-neutral-500">
-              {t("tray_hint")}
-            </p>
-          )}
+          <p
+            className={`overflow-hidden px-0.5 text-[11px] leading-relaxed text-slate-400 transition-[opacity,max-height,margin] duration-200 ease-out dark:text-neutral-500 ${
+              sidebarCollapsed ? "!mt-0 max-h-0 opacity-0" : "max-h-16 opacity-100"
+            }`}
+          >
+            {t("tray_hint")}
+          </p>
 
           <button
             onClick={() => handleOpenUrl(GITHUB_ISSUE_URL)}
             title={t("btn_issue")}
             aria-label={t("btn_issue")}
-            className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-transparent py-1.5 text-[11px] font-medium text-slate-500 transition hover:bg-slate-200/70 hover:text-indigo-600 dark:text-neutral-400 dark:hover:bg-white/10 dark:hover:text-indigo-300"
+            className="flex w-full items-center justify-center overflow-hidden rounded-lg border border-transparent py-1.5 text-[11px] font-medium text-slate-500 transition hover:bg-slate-200/70 hover:text-indigo-600 dark:text-neutral-400 dark:hover:bg-white/10 dark:hover:text-indigo-300"
           >
             <Bug className="h-3.5 w-3.5 shrink-0" />
-            {!sidebarCollapsed && t("btn_issue")}
+            <span
+              className={`overflow-hidden whitespace-nowrap transition-[opacity,max-width,margin] duration-200 ease-out ${
+                sidebarCollapsed
+                  ? "ml-0 max-w-0 opacity-0"
+                  : "ml-1.5 max-w-[140px] opacity-100"
+              }`}
+            >
+              {t("btn_issue")}
+            </span>
           </button>
         </div>
       </aside>

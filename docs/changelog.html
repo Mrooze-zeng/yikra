@@ -76,7 +76,20 @@
       <section id="cl-list" class="cl-list" aria-label="版本更新记录">
         <article class="cl-card">
           <div class="cl-head">
-            <div class="cl-ver">v0.2.79 <span class="cl-tag-latest">Latest</span></div>
+            <div class="cl-ver">v0.2.80 <span class="cl-tag-latest">Latest</span></div>
+            <span class="cl-date">2026-12-31</span>
+          </div>
+          <ul class="cl-body">
+            <li>优化侧边栏展开/收起过渡动画：采用 <code>cubic-bezier</code> 缓动曲线，图标固定锚点不再跳动，文字标签、快捷键徽章与提示文本平滑淡入淡出。</li>
+          </ul>
+          <div class="cl-links">
+            <a class="cl-link" href="https://github.com/Mrooze-zeng/yikra/releases/tag/v0.2.80" target="_blank" rel="noopener">查看 Release</a>
+          </div>
+        </article>
+
+        <article class="cl-card">
+          <div class="cl-head">
+            <div class="cl-ver">v0.2.79</div>
             <span class="cl-date">2026-12-31</span>
           </div>
           <ul class="cl-body">
@@ -503,6 +516,9 @@
         const MIRROR = "https://gh-proxy.com/";
 
         const CURATED_NOTES = {
+          "v0.2.80": [
+            "优化侧边栏展开/收起过渡动画：采用 cubic-bezier 缓动曲线，图标固定锚点不再跳动，文字标签、快捷键徽章与提示文本平滑淡入淡出。",
+          ],
           "v0.2.79": [
             "新增全局「打开主界面快捷键」（默认 Alt+M），可在偏好设置中自定义或恢复默认。",
             "侧边栏中间的 pill 抓手改为可点击按钮，单击即可展开/收起，仍保留分隔条拖拽微调宽度。",
